@@ -987,6 +987,13 @@
     },
   ];
 
+  /* ============ 扩展命令（linux-ext.js）============
+   * 让 linxu 主体文件保持可读：新增命令、选项、示例都写进扩展文件，
+   * 这里做一次合并。扩展文件缺失时不影响原工具。 */
+  var EXT = window.LinuxExt || { items: [], opts: {}, ex: {} };
+
+  Array.prototype.push.apply(COMMANDS, EXT.items || []);
+
   /* 常用选项速查：键为 COMMANDS 里的 cmd 字段。
    * 每行格式「选项: 作用」，用 \n 分隔；尽量以 GNU 实现为准，差异较大处标注「视实现」。 */
   var OPTS = {
@@ -4503,6 +4510,23 @@
     ].join('\n'),
     // __EX_END__
   };
+
+  /* 把扩展文件的选项与示例并入 OPTS / EX */
+  Object.keys(EXT.opts || {}).forEach(function (k) {
+    OPTS[k] = EXT.opts[k];
+  });
+  Object.keys(EXT.ex || {}).forEach(function (k) {
+    EX[k] = EXT.ex[k];
+  });
+
+  /* 分类去重后再生成筛选栏 */
+  (function () {
+    var added = [];
+    (EXT.items || []).forEach(function (it) {
+      if (it && it.cat && CATS.indexOf(it.cat) < 0 && added.indexOf(it.cat) < 0) added.push(it.cat);
+    });
+    added.forEach(function (c) { CATS.push(c); });
+  })();
 
   function normalize(text) {
     return String(text || '').toLowerCase();
