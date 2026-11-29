@@ -1750,6 +1750,53 @@ textarea.text-mirror-source {
   min-height: 160px;
 }
 
+/* 常用选项列表：每行「选项 + 作用」 */
+.cmdref-opts {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cmdref-opt-row {
+  display: grid;
+  grid-template-columns: minmax(88px, 34%) 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.cmdref-opt-term {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--surface-2, rgba(127, 127, 127, 0.1));
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 5px;
+  justify-self: start;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cmdref-opt-def {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+
+.cmdref-opt-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+
 @media (max-width: 720px) {
   .cmdref-search { min-width: 0; width: 100%; }
   .cmdref-card-head { padding: 10px 11px; align-items: flex-start; }

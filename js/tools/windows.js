@@ -32,6 +32,15 @@
       tags: ['切换', '目录', '路径', 'change directory']
     },
     {
+      cmd: 'pushd / popd',
+      title: '保存并切换目录栈',
+      cat: '目录',
+      desc: 'pushd 保存当前目录并切换到新目录（可切换驱动器）；popd 返回到栈顶保存的目录。适合脚本或临时深入子目录后返回。',
+      usage: 'pushd [路径] | popd',
+      example: 'pushd D:\\work\\project\n# 保存当前位置并切到 project\n\n# ... 做一些操作 ...\n\npopd\n# 返回之前的目录\n\npushd \\\\server\\share\n# 也可切到网络路径（视情况挂载）',
+      tags: ['目录', '栈', '切换', '脚本']
+    },
+    {
       cmd: 'md / mkdir',
       title: '创建目录',
       cat: '目录',
@@ -116,18 +125,9 @@
       cmd: 'more',
       title: '分页显示输出',
       cat: '查看',
-      desc: '逐屏显示文本内容或命令输出（CMD），适合查看较长文件。按空格翻页，q 退出。',
+      desc: '逐屏显示文本内容或命令输出（CMD），适合查看较长文件。按空格翻页可翻页、回车下一行；输入 q 通常可退出（取决于具体实现）。也可用在管道中：命令 | more。',
       usage: 'more [文件] | 命令 | more',
-      example: 'more long.txt\n# 分页查看文件\n\ndir /s | more\n# 分页查看命令输出',
-      tags: ['分页', '查看', '输出']
-    },
-    {
-      cmd: 'more',
-      title: '分页显示输出',
-      cat: '查看',
-      desc: '逐屏显示文本内容或命令输出（CMD），适合查看较长文件。按空格翻页，q 退出。',
-      usage: 'more [文件] | 命令 | more',
-      example: 'more long.txt\n# 分页查看文件\n\ndir /s | more\n# 分页查看命令输出',
+      example: 'more long.txt\n# 分页查看文件\n\ndir /s | more\n# 分页查看命令输出\n\n# 在 more 中：空格翻页，Enter 下一行，q 退出',
       tags: ['分页', '查看', '输出']
     },
     {
@@ -138,6 +138,24 @@
       usage: 'find "字符串" [文件...] | findstr [选项] 模式 [文件...]',
       example: 'find "ERROR" app.log\n# 查找含 ERROR 的行\n\ntype app.log | find "ERROR"\n# 从管道中过滤\n\nfindstr /s /n /i "error" *.log\n# 递归搜索当前目录树下 *.log\n\nfindstr /r "^ID:[0-9][0-9]*" data.txt\n# 正则示例（写法因需求调整）',
       tags: ['搜索', '查找', '文本', '过滤', 'grep']
+    },
+    {
+      cmd: 'sort',
+      title: '对输入排序（CMD）',
+      cat: '文本',
+      desc: '对文本行进行排序（CMD sort）。可从文件或管道读取，默认按字典序；/r 反序，/+n 从第 n 列开始排序（旧语法，行为因版本略有差异）。大文件排序可能受临时文件影响。',
+      usage: 'sort [选项] [文件]',
+      example: 'sort names.txt\n# 升序排序文件内容\n\ndir /b | sort\n# 对目录列表排序\n\nsort /r names.txt\n# 反序\n\ntype data.txt | sort > sorted.txt',
+      tags: ['排序', '文本', '管道', 'CMD']
+    },
+    {
+      cmd: 'clip',
+      title: '将管道内容复制到剪贴板',
+      cat: '文本',
+      desc: '将标准输入的内容复制到 Windows 剪贴板（clip.exe），常与命令管道组合快速复制输出。',
+      usage: '命令 | clip',
+      example: 'ipconfig | clip\n# 把 ipconfig 输出复制到剪贴板\n\ndir /s /b *.log | clip\n# 复制文件列表到剪贴板\n\n# PowerShell 中也可用 Set-Clipboard',
+      tags: ['剪贴板', '复制', '管道', 'clip']
     },
     {
       cmd: 'where',
@@ -167,6 +185,15 @@
       tags: ['属性', '只读', '隐藏', '系统']
     },
     {
+      cmd: 'icacls',
+      title: '查看或修改 NTFS 权限（ACL）',
+      cat: '文件',
+      desc: '管理文件和目录的 NTFS 访问控制列表（ACL），比 attrib 更细粒度（允许/拒绝、继承、具体权限）。操作不当会导致访问异常，建议先 /save 备份或 /grant 前确认对象。',
+      usage: 'icacls 路径 [操作]',
+      example: 'icacls file.txt\n# 查看权限\n\nicacls folder /grant Users:(OI)(CI)M /t\n# 递归授予 Users 修改权限（示例，按需调整）\n\nicacls folder /reset /t\n# 重置为继承自父级（谨慎）\n\nicacls folder /save acl.txt /t\n# 导出 ACL 备份',
+      tags: ['权限', 'ACL', 'NTFS', '安全', 'icacls']
+    },
+    {
       cmd: 'fc',
       title: '比较文件差异',
       cat: '查看',
@@ -183,6 +210,24 @@
       usage: 'cls',
       example: 'cls\n# 清空当前终端屏幕',
       tags: ['清屏', '清除', '终端']
+    },
+    {
+      cmd: 'exit',
+      title: '退出命令行或脚本',
+      cat: '系统',
+      desc: '退出当前 CMD 会话或批处理脚本。可带退出码：exit /b 可仅退出当前批处理而不关闭窗口（在某些调用场景下有用）。',
+      usage: 'exit [/b] [退出码]',
+      example: 'exit\n# 关闭当前 CMD 窗口或退出会话\n\nexit /b 0\n# 在批处理中仅退出批处理，返回码 0\n\nexit /b 1\n# 返回非零码表示失败',
+      tags: ['退出', '关闭', '批处理', '退出码']
+    },
+    {
+      cmd: 'pause',
+      title: '暂停批处理并提示按键',
+      cat: '系统',
+      desc: '在批处理中暂停执行并显示“请按任意键继续…”，常用于调试或让用户确认后再继续。',
+      usage: 'pause',
+      example: 'pause\n# 暂停并等待按键',
+      tags: ['批处理', '暂停', '调试']
     },
     {
       cmd: 'echo / set',
@@ -215,10 +260,19 @@
       cmd: 'ver / hostname',
       title: '查看系统版本与主机名',
       cat: '系统',
-      desc: 'ver 显示 Windows 版本号；hostname 显示当前计算机的主机名（CMD）。',
+      desc: 'ver 显示 Windows 版本号；hostname 显示当前计算机的主机名（CMD）。更完整的系统信息可用 systeminfo。',
       usage: 'ver | hostname',
       example: 'ver\n# 显示 Windows 版本\n\nhostname\n# 显示主机名',
       tags: ['版本', '主机名', '系统']
+    },
+    {
+      cmd: 'time / date',
+      title: '查看或设置系统时间与日期（CMD）',
+      cat: '系统',
+      desc: 'CMD 中的 time、date 可查看或设置系统时间/日期（交互式提示或参数）。修改系统时间通常需要管理员权限；脚本中也可用 PowerShell 的 Get-Date/Set-Date 更灵活。',
+      usage: 'time [/t] | date [/t]',
+      example: 'time /t\n# 仅显示当前时间，不提示修改\n\ndate /t\n# 仅显示当前日期，不提示修改\n\ntime\n# 显示并可交互修改时间（按回车可保持不变）\n\ndate\n# 显示并可交互修改日期',
+      tags: ['时间', '日期', 'CMD']
     },
     {
       cmd: 'tasklist',
@@ -552,6 +606,42 @@
       usage: 'Get-NetIPAddress | Get-NetTCPConnection [选项]',
       example: 'Get-NetIPAddress\n# 查看 IP 地址配置\n\nGet-NetTCPConnection -State Listen\n# 查看监听端口\n\nGet-NetTCPConnection -State Established\n# 查看已建立连接',
       tags: ['网络', 'IP', '端口', '连接', 'TCP']
+    },
+    {
+      cmd: 'route',
+      title: '查看或修改路由表（CMD）',
+      cat: '网络',
+      desc: '显示和修改本地 IP 路由表。route print 常用于查看网关与路由；添加/删除静态路由通常需要管理员权限，且错误路由可能影响联网。',
+      usage: 'route print | route add|delete ...',
+      example: 'route print\n# 查看路由表\n\nroute print -4\n# 仅 IPv4（视实现）\n\n# 示例（谨慎）：route add 10.0.0.0 mask 255.255.255.0 192.168.1.1',
+      tags: ['路由', '网关', 'route', '网络']
+    },
+    {
+      cmd: 'Test-NetConnection',
+      title: '网络连通性测试（PowerShell）',
+      cat: 'PowerShell',
+      desc: 'PowerShell 的网络诊断 cmdlet，可测试 ICMP、TCP 端口等，比 ping 更灵活（取决于系统版本）。',
+      usage: 'Test-NetConnection [主机] [-Port 端口]',
+      example: 'Test-NetConnection 8.8.8.8\n# 基本连通测试\n\nTest-NetConnection example.com -Port 443\n# 测试 TCP 443 是否可达\n\nTest-NetConnection example.com -TraceRoute\n# 尝试路由追踪（若支持）',
+      tags: ['网络', '连通性', '端口', '诊断', 'PowerShell']
+    },
+    {
+      cmd: 'Resolve-DnsName',
+      title: 'DNS 查询（PowerShell）',
+      cat: 'PowerShell',
+      desc: 'PowerShell 中查询 DNS 记录的 cmdlet（较新系统常用），可替代/补充 nslookup，输出对象便于脚本处理。',
+      usage: 'Resolve-DnsName 名称 [-Type 类型] [-Server 服务器]',
+      example: 'Resolve-DnsName example.com\n# 查询 A/常见记录\n\nResolve-DnsName example.com -Type MX\n# 查询 MX 记录\n\nResolve-DnsName example.com -Server 8.8.8.8\n# 指定 DNS 服务器',
+      tags: ['DNS', '解析', 'PowerShell', 'nslookup']
+    },
+    {
+      cmd: 'Get-Date',
+      title: '获取或格式化日期时间（PowerShell）',
+      cat: 'PowerShell',
+      desc: '获取当前日期时间对象，可格式化输出（-Format）。也可用于计算时间差（New-TimeSpan）等，比 CMD 的 date/time 更适合脚本。',
+      usage: 'Get-Date [-Format 格式] [-UFormat 格式]',
+      example: 'Get-Date\n# 显示当前时间\n\nGet-Date -Format "yyyy-MM-dd HH:mm:ss"\n# 自定义格式\n\nGet-Date -UFormat "%s"\n# Unix 时间戳（秒，视实现）',
+      tags: ['日期', '时间', 'PowerShell', '格式化']
     },
     {
       cmd: 'Invoke-WebRequest / Invoke-RestMethod',

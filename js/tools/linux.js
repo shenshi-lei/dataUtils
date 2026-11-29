@@ -17,9 +17,9 @@
       cmd: 'ls',
       title: '列出目录内容',
       cat: '目录',
-      desc: '列出目录下的条目（默认当前目录）。常用组合：-l 长格式、-a 显示以 . 开头的隐藏文件（含 . 和 .. 取决于实现）、-h 与 -l 配合人类可读大小、-t 按修改时间排序、-S 按大小排序、-R 递归。注意：在某些系统中别名可能加了 --color；通配符展开由 shell 完成。',
+      desc: '列出目录下的条目（默认当前目录）。注意别名可能带 --color，通配符由 shell 展开。常用选项：-a 显示所有条目（含以 . 开头的隐藏文件，通常还包括 . 与 ..）；-A 类似 -a 但通常不列出 . 和 ..；-l 长格式（权限、硬链接数、属主、属组、大小、时间、名称）；-h 与 -l 配合以 K/M/G 等人类可读单位显示大小；-t 按修改时间排序（常与 -l 使用）；-S 按文件大小排序；-r 反向排序；-R 递归列出子目录；-1 每行一个（便于脚本）；-d 仅列出目录本身而不展开其内容；--color[=WHEN] 控制彩色输出。',
       usage: 'ls [选项] [路径...]',
-      example: 'ls\n# 列出当前目录（多数实现不含隐藏文件）\n\nls -l\n# 长格式：权限、链接数、属主/组、大小、时间、名称\n\nls -la /var/log\n# 含隐藏文件的长格式\n\nls -lh\n# 长格式并用 K/M/G 显示大小\n\nls -lt\n# 按修改时间倒序（常用查看最新文件）\n\nls -1\n# 每行一个，便于脚本处理',
+      example: 'ls\n# 列出当前目录（多数实现不含隐藏文件）\n\nls -lah\n# 详细列表 + 隐藏文件 + 人类可读大小\n\nls -lt\n# 按修改时间倒序\n\nls -1\n# 每行一个\n\nls -d */\n# 只列出目录项',
       tags: ['列表', '目录', '文件', '隐藏', 'list']
     },
     {
@@ -62,9 +62,9 @@
       cmd: 'cp',
       title: '复制文件或目录',
       cat: '文件',
-      desc: '将文件或目录复制到目标位置。复制目录必须使用 -r/-R（或 -a）。覆盖已有文件时，某些系统会因别名或选项而提示（可用 -i），也可用 -f 尝试强制覆盖；跨文件系统复制会产生新 inode。复制目录时注意目标路径：cp -r src dst 若 dst 已存在，结果是 dst/src；若想把 src 内容并入 dst，通常写成 cp -r src/. dst/（视需求调整）。',
+      desc: '复制源到目标。复制目录必须用 -r/-R 或 -a。常用选项：-r/-R 递归复制目录；-a 归档模式（尽量保留属性、链接等，通常包含 -r，行为依实现）；-i 覆盖前交互确认；-f 强制覆盖（尽量）；-n 不覆盖已存在文件（若支持）；-u 仅当源比目标新或目标不存在时复制；-v 显示过程；--preserve=... 指定保留属性（GNU）。注意路径语义：cp -r src dst 在 dst 已存在时会变成 dst/src；要复制内容进 dst 常用 src/. 。跨文件系统复制会产生新 inode。',
       usage: 'cp [选项] 源... 目标',
-      example: 'cp a.txt b.txt\n# 复制文件并改名\n\ncp a.txt /tmp/\n# 复制到目录\n\ncp -r src/ backup/\n# 递归复制目录（backup/src 或 backup 取决于是否已存在）\n\ncp -ai src/ dst/\n# 归档复制并在覆盖前询问（-a 含 -r、保属性等，依实现而定）\n\ncp -a src/. dst/\n# 尽量把 src 内容复制进 dst（注意尾部 /. 的语义）',
+      example: 'cp -av src/ backup/\n# 归档复制并显示过程\n\ncp -i a.txt b.txt\n# 覆盖前确认\n\ncp -u *.c dist/\n# 仅更新较新的文件',
       tags: ['复制', '拷贝', '文件', '目录', 'copy']
     },
     {
@@ -152,18 +152,18 @@
       cmd: 'grep',
       title: '文本搜索过滤',
       cat: '搜索',
-      desc: '在文件或标准输入中匹配行。默认使用 BRE（基础正则）；-E 扩展正则，-P Perl 正则（若支持）。常用：-n 行号、-i 忽略大小写、-r/-R 递归、-l 只列文件名、-v 反选、-F 固定字符串（不当正则）、-w 单词边界、-C/-A/-B 显示上下文。注意二进制文件可能被当作二进制处理（视实现，可用 -a 强制按文本或 -I 忽略二进制）。正则与 shell 通配符不同，模式中含特殊字符时建议用单引号。',
+      desc: '在文件或标准输入中匹配行。默认 BRE；-E 扩展正则、-P Perl 正则（若支持）；-F 按固定字符串匹配（不解析正则）。常用选项说明：-n 输出行号；-i 忽略大小写；-v 反向匹配（不含模式的行）；-w 按单词边界匹配；-x 整行匹配；-r 递归目录（行为因实现对符号链接有差异，部分有 -R）；-l 只输出包含匹配的文件名；-L 输出不包含匹配的文件名；-c 只输出每个文件的匹配行数；-C N 显示匹配行前后各 N 行上下文；-A N 显示匹配行后 N 行；-B N 显示匹配行前 N 行；-e PATTERN 可多次使用指定多个模式；--color 高亮匹配（若支持）。二进制文件可能被特殊处理（可用 -a 当文本、-I 忽略二进制）。模式含特殊字符时用单引号。',
       usage: 'grep [选项] 模式 [文件...]',
-      example: 'grep "error" app.log\n# 输出含 error 的行\n\ngrep -n "TODO" src/*.js\n# 显示行号\n\ngrep -rn "main" ./src\n# 递归搜索（部分实现对符号链接等有 -R 差异）\n\ngrep -i "warn" app.log\n# 忽略大小写\n\ngrep -v "^#" config.conf\n# 排除以 # 开头的行\n\ngrep -E "err(or|no)" app.log\n# 扩展正则\n\ngrep -F "a.b[c]" file.txt\n# 固定字符串，不按正则解析',
+      example: 'grep -rn "main" ./src\n# 递归搜索并带行号\n\ngrep -nE "err(or|no)" app.log\n# 扩展正则\n\ngrep -F "a.b[c]" file.txt\n# 固定字符串\n\ngrep -C 2 "timeout" app.log\n# 显示前后 2 行上下文',
       tags: ['搜索', '过滤', '正则', '文本', '查找']
     },
     {
       cmd: 'find',
       title: '按条件查找文件',
       cat: '搜索',
-      desc: '在目录树中按表达式筛选文件/目录。常用：-name（支持通配符，注意被 shell 展开时要加引号）、-type f/d、-size、-mtime/-mmin、-path/-iname（部分实现）、-maxdepth 限制深度。-delete 会直接删除匹配项且不可逆；-exec 在匹配上执行命令，处理带空格路径时更安全用法是 -print0 配合 xargs -0。路径放在表达式前，多个路径表示从多处开始查找。',
+      desc: '在目录树中按表达式筛选。常用选项/谓词说明：-name PATTERN 按名称匹配（通配符，注意引号避免 shell 展开）；-iname 忽略大小写（GNU 常见）；-type f 普通文件、d 目录、l 符号链接等；-path PATTERN 按路径匹配；-maxdepth N 限制向下遍历深度（GNU）；-mindepth N；-size +100M 大于约 100MiB（单位与精确含义依实现）；-mtime -N 最近 N*24 小时内修改（近似）；-mmin -N 最近 N 分钟；-newer FILE 比参考文件新。动作：-print 打印（默认）；-delete 直接删除（不可逆，先预览）；-exec CMD {} \\; 对每项执行；-exec CMD {} + 尽量合并参数；配合 -print0 | xargs -0 更安全处理空格。路径写在表达式前。',
       usage: 'find [路径...] [表达式]',
-      example: 'find . -name "*.log"\n# 当前目录树下按名称匹配（shell 不展开则由 find 处理）\n\nfind /var -type f -size +100M\n# 普通文件且大于 100MiB（单位视实现，常见 +100M）\n\nfind . -type f -mtime -1\n# 最近 1 天内内容修改过的文件\n\nfind . -name "*.tmp" -print\n# 明确打印（默认行为类似）\n\nfind . -name "*.tmp" -delete\n# 直接删除匹配文件（极谨慎，建议先不加 -delete 预览）\n\nfind . -type f -name "*.sh" -exec chmod +x {} \\;\n# 对每个匹配执行命令',
+      example: 'find . -name "*.log" -print\n# 按名称查找\n\nfind /var -type f -size +100M\n# 大文件\n\nfind . -type f -mtime -1\n# 最近 1 天修改\n\nfind . -name "*.tmp" -print0 | xargs -0 rm -f\n# 安全删除含空格路径的文件（先确认匹配范围）',
       tags: ['查找', '文件', '路径', '条件', '搜索']
     },
     {
@@ -188,9 +188,9 @@
       cmd: 'chmod',
       title: '修改文件权限',
       cat: '权限',
-      desc: '修改权限位（rwx）。数字模式常用三位或四位：三位为 ugo（如 755、644）；四位时首位为特殊位（setuid/setgid/sticky，较少在日常脚本中手写时省略理解）。符号模式如 u+x、go-w、a=r 可叠加。对目录递归 chmod -R 时要注意：文件和目录常需要不同权限（例如目录常需 x 才能进入），盲目对整棵树用 644 会导致目录不可访问；更稳妥的做法是分别处理目录与文件（如 find 搭配 -type d/-type f）。',
+      desc: '修改权限位（rwx）。选项常用：-R 递归（慎用于混合文件/目录，否则可能误去掉目录的 x）；-v 显示变更；-c 仅在实际变更时报告；--reference=RFILE 复制 RFILE 的权限。模式：数字三位 ugo（r=4,w=2,x=1，如 755、644）；四位首位为特殊位（setuid/setgid/sticky，需了解后再用）。符号模式：who 为 u/g/o/a，op 为 +/-/= ，perm 为 r/w/x/s/t 等，可用逗号分隔多段（如 u=rwx,g+rx,o-rwx）。递归时目录通常需要 x，文件不一定需要 x，盲目全树 chmod -R 644 常会破坏目录访问。',
       usage: 'chmod [选项] 模式 文件...',
-      example: 'chmod 755 script.sh\n# rwxr-xr-x：所有者可读写执行，组/其他可读执行\n\nchmod 644 file.txt\n# rw-r--r--：常见文件权限\n\nchmod +x script.sh\n# 为所有身份增加执行位\n\nchmod u=rw,go=r file.txt\n# 精确设置权限\n\n# 谨慎：递归改为 644 会让目录失去 x，可能无法进入\nchmod -R 644 docs/\n\n# 更常见：目录 755、文件 644（示意，需在 shell 中分开执行）\n# find docs -type d -exec chmod 755 {} \\;\n# find docs -type f -exec chmod 644 {} \\;',
+      example: 'chmod 755 script.sh\n# rwxr-xr-x\n\nchmod -R u+rwX,go=rX dir/\n# 大写 X 表示“仅对目录或已具可执行者加 x”，递归时相对 644/755 混用更谨慎（依实现）\n\nfind docs -type d -exec chmod 755 {} \\;\nfind docs -type f -exec chmod 644 {} \\;',
       tags: ['权限', '可执行', '读写', 'mode']
     },
     {
@@ -503,9 +503,9 @@
       cmd: 'tar',
       title: '打包与解包归档',
       cat: '压缩',
-      desc: '创建或解开 tar 归档；是否压缩取决于选项：-z gzip(.tar.gz/.tgz)、-j bzip2(.tar.bz2)、-J xz(.tar.xz)。常用模式：-c 创建、-x 解开、-t 列表。-v 详细输出，-f 必须指定归档文件名且通常放在选项组末尾（习惯写法）。解压到指定目录用 -C 目录。注意：解压时路径遍历等风险来自不可信归档，尽量在空目录解压并核对列表（-t）。打包时源路径前的 ./ 与绝对路径会影响解压后的布局。',
-      usage: 'tar -c|-x|-t [zjJvpfC...] 归档 [文件或目录...]',
-      example: 'tar -czvf archive.tar.gz dir/\n# 打包并 gzip 压缩（dir/ 会保留该目录名）\n\ntar -czvf archive.tar.gz -C /path/to dir\n# 在 /path/to 下打包 dir，归档内路径更整洁\n\ntar -xzvf archive.tar.gz\n# 解压到当前目录\n\ntar -xJf archive.tar.xz\n# 解压 xz 归档（顺序可灵活，但 -f 后通常跟文件名）\n\ntar -tf archive.tar.gz\n# 仅查看内容，不解压\n\ntar -xvf archive.tar.gz -C /tmp/out\n# 解压到指定目录（目录需存在）',
+      desc: '常用操作与选项：-c 创建归档、-x 解开归档、-t 列出归档内容（三者通常二选一作为主模式）；-f FILE 指定归档文件（后面紧跟文件名，习惯写法）；-v 详细输出；-z 用 gzip（.tar.gz）；-j 用 bzip2；-J 用 xz；-C DIR 切换到 DIR 后再操作（打包/解压时控制路径）。注意：不可信归档可能含路径穿越，解压前可先 -t 查看；打包时用 -C 或相对路径可避免把绝对路径写进归档。',
+      usage: 'tar -c|-x|-t [选项] -f 归档文件 [文件或目录...]',
+      example: 'tar -tzf archive.tar.gz\n# 列出内容\n\ntar -xzf archive.tar.gz -C /tmp/out\n# 解压到指定目录\n\ntar -czf out.tar.gz -C /src project',
       tags: ['打包', '解压', '压缩', '归档', 'gzip']
     },
     {
@@ -987,6 +987,1303 @@
     },
   ];
 
+  /* 常用选项速查：键为 COMMANDS 里的 cmd 字段。
+   * 每行格式「选项: 作用」，用 \n 分隔；尽量以 GNU 实现为准，差异较大处标注「视实现」。 */
+  var OPTS = {
+    'ls': [
+      '-a: 显示所有条目，包含以 . 开头的隐藏文件（通常也包括 . 与 ..）',
+      '-A: 同 -a，但不显示 . 和 ..',
+      '-l: 长格式，显示权限、硬链接数、属主、属组、大小、修改时间、名称',
+      '-h: 与 -l 搭配，把大小显示为 K/M/G 等人类可读单位',
+      '-t: 按修改时间排序，最新的在前',
+      '-S: 按文件大小排序，最大的在前',
+      '-r: 反转排序结果',
+      '-R: 递归列出所有子目录内容',
+      '-1: 每行只输出一个名称，便于脚本处理',
+      '-d: 只列出目录本身，不展开其内容',
+      '-F: 按类型追加标识（/ 目录、* 可执行、@ 符号链接、= 套接字）',
+      '-i: 显示 inode 号',
+      '-n: 以数字显示 UID/GID，而不是用户名/组名（与 -l 搭配）',
+      '-p: 只给目录追加 / 标识',
+      '--color[=WHEN]: 彩色输出，WHEN 可为 always / auto / never'
+    ].join('\n'),
+    'cd': [
+      '-P: 使用物理路径，解析符号链接后再切换',
+      '-L: 使用逻辑路径，保留符号链接形式（多数 shell 默认）',
+      '--: 选项结束，后面即使以 - 开头也按目录名处理',
+      'cd -: 回到上一次所在目录，并打印该路径（shell 内建行为）'
+    ].join('\n'),
+    'pwd': [
+      '-P: 输出物理路径，解析掉符号链接',
+      '-L: 输出逻辑路径，保留符号链接（默认，视实现）'
+    ].join('\n'),
+    'mkdir': [
+      '-p: 递归创建多级目录，目录已存在时不报错',
+      '-m MODE: 创建时直接指定权限（如 -m 755）',
+      '-v: 每创建一个目录就输出一条信息',
+      '--parents: 与 -p 相同（GNU 长选项）'
+    ].join('\n'),
+    'rmdir': [
+      '-p: 删除目录后，若其父目录也变空则一并递归删除',
+      '-v: 显示删除过程',
+      '--ignore-fail-on-non-empty: 目录非空时不报错（GNU）',
+      '注意: 只能删空目录；删非空目录请用 rm -r'
+    ].join('\n'),
+    'cp': [
+      '-r / -R: 递归复制目录及其内容',
+      '-a: 归档模式，尽量保留权限、时间、链接等属性（通常隐含 -r）',
+      '-i: 覆盖已存在目标前交互确认',
+      '-f: 目标无法打开时先删除再尝试（强制覆盖）',
+      '-n: 不覆盖已存在的目标文件',
+      '-u: 仅在源比目标新、或目标不存在时才复制',
+      '-v: 显示复制过程',
+      '-p: 保留权限、属主与时间戳（普通用户无法保留属主）',
+      '--preserve=LIST: 精确指定要保留的属性（mode/ownership/timestamps/links/xattr）',
+      '-l: 创建硬链接而不是复制内容',
+      '-s: 创建符号链接而不是复制内容',
+      '-t DIR: 把 DIR 当作目标目录，源参数全部放在后面',
+      '注意: cp -r src dst 若 dst 已存在，结果是 dst/src'
+    ].join('\n'),
+    'mv': [
+      '-i: 覆盖已存在目标前交互确认',
+      '-f: 强制覆盖，不询问',
+      '-n: 不覆盖已存在的目标',
+      '-u: 仅在源比目标新、或目标不存在时才移动',
+      '-v: 显示移动过程',
+      '-b: 覆盖前先备份目标文件（生成 ~ 结尾的备份）',
+      '-t DIR: 把 DIR 当作目标目录',
+      '注意: 同分区是改名（快）；跨分区是先复制再删除'
+    ].join('\n'),
+    'rm': [
+      '-r / -R: 递归删除目录及其内容',
+      '-f: 忽略不存在的文件，且不再提示确认',
+      '-i: 每删除一项都询问一次',
+      '-I: 删除超过 3 个文件或递归删除前，只询问一次（比 -i 温和）',
+      '-d: 删除空目录（等价 rmdir）',
+      '-v: 显示删除过程',
+      '--preserve-root: 拒绝删除 /（GNU 默认开启）',
+      '--no-preserve-root: 取消上述保护，极度危险',
+      '危险: 先用 ls 或 echo 确认通配符展开范围，再执行删除'
+    ].join('\n'),
+    'touch': [
+      '-a: 只更新访问时间（atime）',
+      '-m: 只更新修改时间（mtime）',
+      '-c / --no-create: 文件不存在时不创建',
+      '-t STAMP: 指定时间，格式 [[CC]YY]MMDDhhmm[.ss]',
+      '-d STRING: 用可读日期字符串指定时间（如 -d "2024-01-01 10:00"）',
+      '-r FILE: 使用参考文件的时间',
+      '-h: 作用于符号链接本身而不是其目标（视实现）'
+    ].join('\n'),
+    'cat': [
+      '-n: 给所有输出行编号（空行也编号）',
+      '-b: 只给非空行编号（覆盖 -n）',
+      '-s: 把连续多个空行压缩成一个空行',
+      '-A: 显示所有不可见字符，等价于 -vET',
+      '-E: 在每行结尾显示 $',
+      '-T: 把 Tab 显示为 ^I',
+      '-e: 等价于 -vE',
+      '-t: 等价于 -vT',
+      '-v: 显示非打印字符（Tab、换行除外）',
+      '注意: > 覆盖目标、>> 追加；大文件用 less'
+    ].join('\n'),
+    'more': [
+      '-n NUM: 每屏显示 NUM 行',
+      '-d: 显示翻页与退出提示（如 "Press space to continue"）',
+      '-s: 把连续空行压缩为一行（实现相关）',
+      '-c: 逐屏清屏后重绘而不是滚动（实现相关）',
+      '+NUM: 从第 NUM 行开始显示',
+      '+/PATTERN: 从第一次匹配 PATTERN 的位置开始显示',
+      '交互: 空格翻页、Enter 下一行、q 退出、h 帮助（视实现）'
+    ].join('\n'),
+    'less': [
+      '-N: 显示行号',
+      '-S: 长行不折行，改为横向滚动（表格类日志更好读）',
+      '-i: 搜索时忽略大小写（若查询含大写则仍区分）',
+      '-I: 搜索时始终忽略大小写',
+      '-F: 内容不足一屏时直接退出（适合短文件）',
+      '-X: 退出时不清屏，保留内容在终端',
+      '-R: 允许显示 ANSI 颜色转义（看彩色日志必需）',
+      '-G: 关闭搜索高亮（提升大文件性能）',
+      '+F: 像 tail -f 一样跟踪文件末尾',
+      '交互: 空格/b 翻页、g/G 首尾、/ 与 ? 搜索、n/N 跳转、q 退出'
+    ].join('\n'),
+    'vi / vim': [
+      '默认(正常)模式: 打开后即处于此模式，按键是命令而非输入',
+      'i: 在光标前进入插入模式；a 光标后；o 下方新行；O 上方新行',
+      'Esc: 从插入/可视/命令行模式回到正常模式',
+      ':w: 保存；:q 退出；:wq 或 :x 保存并退出；:q! 放弃修改强制退出',
+      'ZZ: 正常模式下保存并退出（等价 :wq）',
+      'dd: 删除（剪切）当前行；N dd 删除 N 行',
+      'yy: 复制当前行；p 粘贴到光标后；P 粘贴到光标前',
+      'u: 撤销；Ctrl+r 重做',
+      'gg / G: 跳到文件首 / 尾；N G 跳到第 N 行；:N 同样效果',
+      '/pattern: 向下搜索；?pattern 向上；n 下一个；N 上一个',
+      ':set nu: 显示行号（:set nonu 关闭）',
+      ':s/old/new/g: 当前行替换；:%s/old/new/g 全文替换；加 c 逐个确认',
+      'v: 可视模式选择字符；V 按行选择；Ctrl+v 块选择',
+      ':e! : 放弃修改重新加载；:set paste 粘贴前关闭自动缩进'
+    ].join('\n'),
+    'head': [
+      '-n NUM: 显示前 NUM 行（默认 10）',
+      '-n -NUM: 除最后 NUM 行外全部显示',
+      '-c NUM: 显示前 NUM 个字节',
+      '-q: 多文件时不打印文件名标题',
+      '-v: 多文件时总是打印文件名标题',
+      '-z: 以 NUL 而不是换行作为记录分隔（GNU，配合 -0 工具）'
+    ].join('\n'),
+    'tail': [
+      '-n NUM: 显示末尾 NUM 行（默认 10）',
+      '-n +NUM: 从第 NUM 行开始显示到文件末尾',
+      '-c NUM: 按字节取末尾',
+      '-f: 跟踪文件增长，新写入的内容实时输出',
+      '-F: 同 -f，但文件被轮转/重建后会自动重新打开（日志必备）',
+      '--pid=PID: 与 -f 搭配，进程退出后自动结束跟踪',
+      '-s SEC: 与 -f 搭配，设置轮询间隔秒数',
+      '-q / -v: 多文件时是否打印文件名标题'
+    ].join('\n'),
+    'grep': [
+      '-i: 忽略大小写',
+      '-v: 反向选择，输出不含匹配的行',
+      '-n: 输出匹配行的行号',
+      '-c: 只输出每个文件的匹配行数',
+      '-l: 只输出包含匹配的文件名',
+      '-L: 只输出不包含匹配的文件名',
+      '-r: 递归搜索目录；-R 同时跟随符号链接（差异视实现）',
+      '-w: 按整词匹配',
+      '-x: 整行完全匹配',
+      '-F: 按固定字符串匹配，不解析正则',
+      '-E: 使用扩展正则（ERE）',
+      '-P: 使用 Perl 正则（GNU grep，非标准）',
+      '-e PATTERN: 指定模式，可重复多次做多模式匹配',
+      '-f FILE: 从文件读取模式，每行一个',
+      '-A NUM: 同时输出匹配行之后的 NUM 行',
+      '-B NUM: 同时输出匹配行之前的 NUM 行',
+      '-C NUM: 同时输出匹配行前后各 NUM 行',
+      '-a: 把二进制文件当作文本处理',
+      '-I: 跳过二进制文件',
+      '-o: 只输出匹配到的部分，而不是整行',
+      '-m NUM: 每个文件最多匹配 NUM 次后停止',
+      '-q: 静默模式，仅用退出码表示是否匹配（脚本常用）',
+      '-Z: 文件名后输出 NUL，便于配合 xargs -0',
+      '--color=auto: 高亮匹配文本'
+    ].join('\n'),
+    'find': [
+      '-name PATTERN: 按文件名匹配（支持通配符，记得加引号）',
+      '-iname PATTERN: 按文件名匹配，忽略大小写',
+      '-path PATTERN: 按完整路径匹配',
+      '-type f|d|l: 按类型筛选，f 普通文件、d 目录、l 符号链接',
+      '-maxdepth N: 最多向下遍历 N 层（GNU/BSD 常见）',
+      '-mindepth N: 从第 N 层开始才算匹配',
+      '-size +NM / -NM: 大于/小于 N 个块（结合 c 为字节、k 为 KB、M 为 MB）',
+      '-mtime -N / +N: 修改时间在 N 天内 / 超过 N 天（按 24 小时计）',
+      '-mmin -N: 修改时间在 N 分钟内',
+      '-atime / -ctime: 按访问时间 / 状态变更时间筛选',
+      '-newer FILE: 比参考文件更新的文件',
+      '-user / -group: 按属主 / 属组筛选',
+      '-perm MODE: 按权限位筛选（-perm -644 表示至少包含这些位）',
+      '-empty: 空文件或空目录',
+      '-print: 输出路径（默认动作）',
+      '-print0: 用 NUL 分隔输出，配合 xargs -0 处理特殊文件名',
+      '-delete: 直接删除匹配项（不可恢复，先用 -print 预览）',
+      '-exec CMD {} \\;: 对每个匹配执行一次命令，{} 为路径占位符',
+      '-exec CMD {} +: 尽量把多个路径合并成一次调用，速度快得多',
+      '-prune: 不再进入该目录继续查找（常与 -path 组合）',
+      '-o / -a / !: 逻辑或 / 与 / 取反，用于组合条件'
+    ].join('\n'),
+    'locate': [
+      '-i: 忽略大小写',
+      '-l NUM: 只输出前 NUM 条结果',
+      '-n NUM: 同 -l（不同实现写法不同）',
+      '-c: 只统计匹配数量',
+      '-r REGEXP: 使用正则匹配',
+      '-b: 只匹配路径中的文件名部分',
+      '-e: 要求匹配的路径真实存在',
+      '注意: 依赖 updatedb 生成的数据库，刚创建的文件可能查不到；手动执行 sudo updatedb 更新'
+    ].join('\n'),
+    'which / whereis': [
+      'which -a: 列出 PATH 中所有同名可执行文件，而不只是第一个',
+      'which -p: 检查 PATH 全部路径，不因权限问题提前跳过（视实现）',
+      'whereis -b: 只查可执行文件',
+      'whereis -m: 只查手册页',
+      'whereis -s: 只查源代码',
+      'whereis -B/-M/-S DIR: 指定搜索可执行/手册/源码的目录',
+      '注意: which 只查 PATH 中的外部命令，别名与 shell 内建请用 type'
+    ].join('\n'),
+    'chmod': [
+      '-R: 递归处理目录及其内容',
+      '-v: 显示每个被处理的文件（即使未变更）',
+      '-c: 只在权限实际变化时输出',
+      '-f: 抑制大部分错误信息',
+      '--reference=RFILE: 采用 RFILE 的权限，而不是手写模式',
+      '数字模式: 三位 ugo，r=4 w=2 x=1（如 755=rwxr-xr-x，644=rw-r--r--）',
+      '四位数字: 首位为特殊位，4=setuid、2=setgid、1=sticky（如 4755、1777）',
+      '符号模式: who(u/g/o/a) + op(+/-/=) + perm(r/w/x/s/t)',
+      'X: 仅对目录或已具可执行位的文件加 x（递归时比 x 安全）',
+      'u+s / g+s: 设置 setuid / setgid；o+t 设置目录粘滞位（如 /tmp）',
+      '注意: 对混合树递归设 644 会让目录失去 x，进而无法进入'
+    ].join('\n'),
+    'chown': [
+      '-R: 递归修改目录及其内容',
+      '-v: 显示处理过程',
+      '-c: 只显示实际发生变化的项',
+      '-f: 抑制错误信息',
+      '-h: 修改符号链接本身而不是它指向的目标',
+      '--reference=RFILE: 采用 RFILE 的属主与属组',
+      '--from=OLDUSER: 只修改原本属于 OLDUSER 的文件（GNU）',
+      '写法: 用户、用户:组、:组（只改组），只写用户时属组不变',
+      '注意: 通常需要 root；递归前确认路径'
+    ].join('\n'),
+    'chgrp': [
+      '-R: 递归修改目录及其内容',
+      '-v: 显示处理过程',
+      '-c: 只显示实际变化',
+      '-f: 抑制错误信息',
+      '-h: 作用于符号链接本身',
+      '--reference=RFILE: 采用 RFILE 的属组',
+      '注意: 只能改到自己所属的组，或需要 root 权限'
+    ].join('\n'),
+    'umask': [
+      'umask: 不带参数时显示当前掩码（八进制）',
+      'umask -S: 以符号形式显示（如 u=rwx,g=rx,o=rx）',
+      'umask 022: 新建文件 644、新建目录 755',
+      'umask 077: 新建文件 600、新建目录 700（私有）',
+      'umask -p: 输出可直接执行的 umask 语句，便于写入脚本（GNU）',
+      '原理: 权限 = 0777 减去掩码中被清除的位；文件默认不带 x'
+    ].join('\n'),
+    'ln': [
+      'ln SRC LINK: 创建硬链接（同一分区内，多个目录项指向同一 inode）',
+      '-s: 创建符号链接（软链接），可跨分区、可指向目录',
+      '-f: 目标已存在时先删除再创建',
+      '-i: 目标已存在时询问',
+      '-n: 目标是符号链接指向的目录时，替换链接本身而不是往目录里建',
+      '-r: 创建相对路径的符号链接（GNU）',
+      '-v: 显示创建过程',
+      '-T: 始终把目标当作普通文件处理，不当作目录（GNU）',
+      '注意: 硬链接不能跨文件系统，也不能指向目录；删源文件硬链接仍可访问'
+    ].join('\n'),
+    'df': [
+      '-h: 人类可读单位（K/M/G）',
+      '-H: 按 1000 进制而不是 1024 进制',
+      '-T: 同时显示文件系统类型',
+      '-i: 显示 inode 使用情况（inode 耗尽也会报“磁盘满”）',
+      '-a: 包含伪文件系统在内的所有条目',
+      '-x TYPE: 排除指定类型的文件系统',
+      '-t TYPE: 只显示指定类型的文件系统',
+      '-l: 只显示本地文件系统',
+      '--total: 末尾追加一行汇总（GNU）'
+    ].join('\n'),
+    'du': [
+      '-h: 人类可读单位',
+      '-s: 只输出每个参数的总计，不展开子目录',
+      '-a: 同时列出所有文件，而不只是目录',
+      '-c: 末尾追加总计行',
+      '-d N / --max-depth=N: 限制统计深度（-d 1 只看一层）',
+      '-x: 不跨越文件系统边界',
+      '-L: 跟随符号链接（默认不跟随）',
+      '--exclude=PATTERN: 排除匹配的路径',
+      '--apparent-size: 按表观大小统计而不是实际占用块数'
+    ].join('\n'),
+    'mount / umount': [
+      'mount: 不带参数时列出当前挂载的所有文件系统',
+      'mount -t TYPE: 指定文件系统类型（如 ext4、xfs、nfs、cifs）',
+      'mount -o OPTIONS: 挂载选项，逗号分隔（ro 只读、rw 读写、noexec、nosuid、remount 重新挂载）',
+      'mount -a: 挂载 /etc/fstab 中标记为自动挂载的全部条目',
+      'mount -r / -w: 只读 / 读写挂载',
+      'mount --bind OLD NEW: 把一个目录绑定挂载到另一个位置',
+      'umount 挂载点: 卸载',
+      'umount -l: 惰性卸载，等不再被占用后再真正释放',
+      'umount -f: 强制卸载（网络文件系统卡死时常用）',
+      '注意: 设备被进程占用时卸载会报 target is busy，可用 lsof 或 fuser 排查'
+    ].join('\n'),
+    'free': [
+      '-h: 人类可读单位',
+      '-m / -g: 以 MB / GB 为单位显示',
+      '-s SEC: 每隔 SEC 秒刷新一次输出',
+      '-c NUM: 与 -s 搭配，刷新 NUM 次后退出',
+      '-t: 末尾增加一行总计',
+      '-w: 把 buff/cache 拆成 buff 与 cache 两列（较老实现）',
+      '-l: 显示 low/high 内存明细（较老实现）',
+      '看 available: 比 free 更能反映还能分配多少内存，不要只看 free 列'
+    ].join('\n'),
+    'top / htop': [
+      'top -d SEC: 刷新间隔秒数（也可写成 -d 1.5）',
+      'top -n NUM: 刷新 NUM 次后自动退出，适合脚本采集',
+      'top -p PID,...: 只监控指定进程',
+      'top -u USER: 只显示指定用户的进程',
+      'top -b: 批处理模式，输出为纯文本（重定向到文件时必需）',
+      'top -H: 按线程显示',
+      'top -c: 显示完整命令行而不是仅进程名',
+      '交互(运行中): P 按 CPU 排序、M 按内存排序、T 按时间排序、k 杀进程、1 展开每核、q 退出',
+      'htop: F3 搜索、F4 过滤、F5 树状、F6 排序、F9 杀进程、F10 退出'
+    ].join('\n'),
+    'ps': [
+      'ps aux: BSD 风格，列出所有用户的全部进程（含 CPU/内存占比、完整命令）',
+      'ps -ef: System V 风格，列出全部进程（含 PPID、启动时间）',
+      '-e: 所有进程；-f 完整格式；-l 长格式',
+      '-u USER: 只看指定用户的进程',
+      '-p PID: 只看指定 PID（可逗号分隔多个）',
+      '-o FORMAT: 自定义输出列，如 -o pid,ppid,cmd,%cpu,%mem',
+      '--forest: 以树状显示父子关系',
+      '-T: 显示线程',
+      '-L: 显示线程及其 LWP',
+      '-ww: 不截断命令行宽度',
+      '-N / --deselect: 反向选择（排除匹配项）',
+      '-C NAME: 按进程名精确筛选（GNU）'
+    ].join('\n'),
+    'kill / killall': [
+      'kill -l: 列出所有可用信号名与编号',
+      'kill PID: 默认发送 SIGTERM(15)，请求进程优雅退出',
+      'kill -9 PID / -KILL: 发送 SIGKILL，强制杀死，进程无法清理（最后手段）',
+      'kill -1 / -HUP: 挂起信号，很多守护进程用它重新加载配置',
+      'kill -2 / -INT: 相当于 Ctrl+C',
+      'kill -15 / -TERM: 优雅终止（默认）',
+      'kill -0 PID: 不发信号，只检查进程是否存在（脚本常用）',
+      'kill -s SIG PID: 用名字指定信号',
+      'killall NAME: 按进程名杀，-i 逐个确认、-u USER 限定用户、-9 强制',
+      'pkill: 支持模式匹配，可配合 -f 匹配完整命令行',
+      '注意: 先 TERM 后 KILL，直接 -9 可能丢数据'
+    ].join('\n'),
+    'nohup / &': [
+      '&: 把命令放到后台运行，但仍绑定当前终端；终端关闭时可能被 SIGHUP 终止',
+      'nohup CMD: 忽略 SIGHUP，退出终端后仍继续运行',
+      'nohup CMD & : 后台运行且不受挂断影响（最常用组合）',
+      'nohup CMD > out.log 2>&1 & : 同时把标准输出与错误重定向到日志',
+      'disown: 把已有后台作业从 shell 作业表移除，使其不受退出影响',
+      'setsid CMD: 新会话中运行，彻底脱离终端（比 nohup 更彻底）',
+      'jobs: 查看当前 shell 的后台作业；fg/bg 切换前后台',
+      '长期任务更推荐 tmux / screen，能重新接管交互'
+    ].join('\n'),
+    'jobs / fg / bg': [
+      'jobs: 列出当前 shell 的作业及编号（[1]、[2]…）',
+      'jobs -l: 同时显示 PID',
+      'fg %N: 把编号 N 的作业切回前台',
+      'bg %N: 让暂停中的作业在后台继续运行',
+      'Ctrl+Z: 挂起当前前台作业（发送 SIGTSTP）',
+      'Ctrl+C: 中断当前前台作业（发送 SIGINT）',
+      'kill %N: 按作业编号结束作业',
+      '注意: 作业表是当前 shell 私有的，换个终端就看不到了'
+    ].join('\n'),
+    'systemctl': [
+      'systemctl status UNIT: 查看服务状态、最近日志与进程',
+      'systemctl start / stop / restart UNIT: 启动 / 停止 / 重启',
+      'systemctl reload UNIT: 重新加载配置（不中断进程）',
+      'systemctl enable / disable UNIT: 设置 / 取消开机自启',
+      'systemctl enable --now UNIT: 设为开机自启并立即启动',
+      'systemctl is-active / is-enabled UNIT: 判断运行 / 自启状态（脚本友好）',
+      'systemctl list-units --type=service: 列出所有服务单元',
+      'systemctl list-unit-files: 列出所有单元文件及其启用状态',
+      'systemctl daemon-reload: 修改 unit 文件后重新加载配置',
+      'systemctl --failed: 只列出失败的单元',
+      'systemctl mask / unmask UNIT: 彻底禁止 / 恢复某单元被启动',
+      'systemctl cat / edit UNIT: 查看 / 覆盖编辑 unit 文件'
+    ].join('\n'),
+    'journalctl': [
+      '-u UNIT: 只看指定服务的日志',
+      '-f: 实时跟踪新增日志（类似 tail -f）',
+      '-n NUM: 最近 NUM 条（默认 10）',
+      '-r: 倒序，最新在前',
+      '-p LEVEL: 按优先级过滤（err、warning、info、debug，或 0-7）',
+      '--since / --until: 时间范围，如 --since "1 hour ago"、"2024-01-01 10:00"',
+      '-b: 只看本次启动；-b -1 看上一次启动',
+      '-k: 只看内核消息（相当于 dmesg）',
+      '-o short|json|cat: 输出格式',
+      '-x: 附带解释性帮助信息',
+      '--no-pager: 不分页，直接输出（管道/脚本必需）',
+      '-g PATTERN: 按消息内容 grep（systemd 较新版本）',
+      '--disk-usage / --vacuum-time=7d: 查看 / 清理日志占用'
+    ].join('\n'),
+    'uname': [
+      '-a: 显示全部信息（内核名、主机名、版本、架构等）',
+      '-s: 内核名称（Linux）',
+      '-r: 内核发行版本号',
+      '-m: 硬件架构（x86_64、aarch64）',
+      '-n: 主机名',
+      '-v: 内核构建版本',
+      '-o: 操作系统名（GNU/Linux）',
+      '-p: 处理器类型（常显示 unknown）',
+      '-i: 硬件平台（常显示 unknown）',
+      '-a 之外常用组合: uname -mrs'
+    ].join('\n'),
+    'hostname / hostnamectl': [
+      'hostname: 显示当前主机名',
+      'hostname NEWNAME: 临时修改主机名（重启失效，需 root）',
+      'hostname -f: 显示完整域名（FQDN）',
+      'hostname -s: 只显示短名（第一个点之前）',
+      'hostname -I: 显示所有网络地址（GNU 扩展）',
+      'hostnamectl: 显示主机名、操作系统、内核、虚拟化等概况',
+      'hostnamectl set-hostname NAME: 永久修改主机名（systemd）',
+      'hostnamectl status: 同不带参数的 hostnamectl'
+    ].join('\n'),
+    'date': [
+      'date: 显示当前日期时间',
+      'date +FORMAT: 自定义格式，%Y 年、%m 月、%d 日、%H 时、%M 分、%S 秒、%F 等价 %Y-%m-%d、%T 等价 %H:%M:%S',
+      'date -u: 以 UTC 显示',
+      'date -d "STRING": 解析并显示指定时间，如 -d "yesterday"、-d "@1700000000"（GNU）',
+      'date +%s: 输出 Unix 时间戳（秒）',
+      'date -R: 输出 RFC 2822 格式（邮件/日志常用）',
+      'date -Iseconds: 输出 ISO 8601 带时区',
+      'date -s "STRING": 设置系统时间（需 root）',
+      'TZ=Asia/Shanghai date: 临时用指定时区显示'
+    ].join('\n'),
+    'uptime': [
+      'uptime: 显示当前时间、开机时长、登录用户数、1/5/15 分钟平均负载',
+      'uptime -p: 以可读短语输出开机时长（GNU）',
+      'uptime -s: 输出系统启动时刻（GNU）',
+      '看负载: 平均负载持续高于 CPU 核心数，说明有排队'
+    ].join('\n'),
+    'whoami / id': [
+      'whoami: 只输出当前用户名',
+      'id: 输出 UID、GID 及所属全部组',
+      'id -u: 只输出 UID（脚本判断 root 常用 [ "$(id -u)" -eq 0 ]）',
+      'id -g / -G: 主组 GID / 所有组 GID',
+      'id -un / -gn: 以名称而不是数字显示用户 / 组',
+      'id USER: 查看指定用户的信息',
+      'groups: 只列出当前用户所属的组名'
+    ].join('\n'),
+    'sudo': [
+      'sudo CMD: 以 root（或目标用户）身份执行单条命令',
+      'sudo -u USER CMD: 以指定用户身份执行',
+      'sudo -i: 启动一个 root 登录 shell（环境变量按 root 配置）',
+      'sudo -s: 启动 root shell，但保留当前环境',
+      'sudo -l: 列出当前用户被允许执行的 sudo 命令',
+      'sudo -k: 立即失效已缓存的免密凭据',
+      'sudo -E: 保留当前用户的环境变量',
+      'sudo -v: 预先刷新凭据有效期，避免中途再输密码',
+      'sudo !!: 用 sudo 重跑上一条命令',
+      '注意: 危险操作前用 sudo -l 确认权限范围，配置在 /etc/sudoers（用 visudo 编辑）'
+    ].join('\n'),
+    'su': [
+      'su: 切换到 root（需要 root 密码）',
+      'su -: 切换并加载目标用户的完整登录环境（推荐）',
+      'su USER: 切换到指定用户',
+      'su -c "CMD": 以目标用户身份执行单条命令后返回',
+      'su -s SHELL: 指定使用的 shell',
+      'su -l: 同 su -',
+      '注意: su 需要目标账户密码；sudo 只需自己的密码且可细粒度授权，生产环境更推荐 sudo'
+    ].join('\n'),
+    'useradd / usermod / userdel': [
+      'useradd -m USER: 创建用户并生成家目录（发行版默认行为不同，建议显式写 -m）',
+      'useradd -m -s /bin/bash USER: 同时指定登录 shell',
+      'useradd -G GROUP1,GROUP2 USER: 追加到附加组',
+      'useradd -g GROUP: 指定主组',
+      'useradd -d DIR: 指定家目录路径',
+      'useradd -u UID: 指定 UID',
+      'useradd -r: 创建系统账户（不建家目录、UID 较小）',
+      'useradd -e YYYY-MM-DD: 设置账户过期日期',
+      'usermod -aG GROUP USER: 追加附加组（漏掉 -a 会把附加组覆盖掉，务必注意）',
+      'usermod -s SHELL / -d DIR / -l NEWNAME: 改 shell / 家目录 / 登录名',
+      'usermod -L / -U: 锁定 / 解锁账户密码',
+      'userdel USER: 删除用户；userdel -r USER 连家目录与邮件一起删（不可恢复）',
+      '注意: 修改后用 id USER 或 groups USER 验证'
+    ].join('\n'),
+    'passwd': [
+      'passwd: 修改当前用户自己的密码',
+      'sudo passwd USER: 由 root 修改指定用户的密码',
+      'passwd -l USER: 锁定账户（在密码前加 !）',
+      'passwd -u USER: 解锁账户',
+      'passwd -d USER: 清空密码（极不安全，仅特殊场景）',
+      'passwd -e USER: 强制用户下次登录时修改密码',
+      'passwd -S USER: 查看密码状态（是否已设、是否锁定）',
+      'chage -l USER: 查看密码有效期策略（比 passwd 更全）',
+      '注意: 密码强度由 PAM 策略控制，弱密码会被拒绝'
+    ].join('\n'),
+    'ip': [
+      'ip a / ip addr: 查看所有接口的地址信息',
+      'ip -br a: 简洁输出（接口名、状态、地址一行一个）',
+      'ip -4 / -6: 只看 IPv4 / IPv6',
+      'ip a show dev eth0: 只看指定接口',
+      'ip link show: 查看链路层状态（UP/DOWN、MAC）',
+      'ip link set eth0 up|down: 启停网卡（需 root）',
+      'ip r / ip route: 查看路由表',
+      'ip route get 8.8.8.8: 查看到某目标会走哪条路由与出口',
+      'ip neigh: 查看 ARP/邻居表（替代 arp -a）',
+      'ip addr add 192.168.1.10/24 dev eth0: 添加地址（临时，重启失效）',
+      'ip route add default via 192.168.1.1: 添加默认网关（临时）',
+      'ip -s link: 显示收发统计与错误计数'
+    ].join('\n'),
+    'dig': [
+      'dig DOMAIN: 查询 A 记录（默认）',
+      'dig DOMAIN TYPE: 指定类型，A/AAAA/MX/TXT/NS/CNAME/SOA/PTR 等',
+      'dig @SERVER DOMAIN: 向指定 DNS 服务器查询（如 @8.8.8.8）',
+      'dig +short: 只输出结果值，便于脚本处理',
+      'dig +noall +answer: 只保留 answer 段，输出干净',
+      'dig -x IP: 反查 PTR 记录',
+      'dig +trace: 从根域名开始逐级跟踪解析过程',
+      'dig +tcp: 强制使用 TCP 而不是 UDP',
+      'dig +dnssec: 请求 DNSSEC 记录',
+      'dig ANY / AXFR: 查询全部记录 / 尝试区域传送（多数服务器已禁用）',
+      '看结果: status 为 NOERROR 正常、NXDOMAIN 域名不存在、SERVFAIL 服务器故障；ANSWER SECTION 是结果'
+    ].join('\n'),
+    'nslookup': [
+      'nslookup DOMAIN: 用系统配置的 DNS 查询',
+      'nslookup DOMAIN SERVER: 向指定服务器查询',
+      'nslookup -type=TYPE DOMAIN: 指定记录类型（mx、txt、ns、aaaa 等）',
+      'nslookup -type=any DOMAIN: 查询所有类型（视服务器策略）',
+      'nslookup -debug DOMAIN: 输出完整请求与响应细节',
+      'nslookup -timeout=N: 设置超时秒数',
+      '交互模式: 直接运行 nslookup 后可用 server、set type=、exit 等子命令',
+      '对比: dig 输出更详细且更适合脚本，nslookup 更精简'
+    ].join('\n'),
+    'mtr': [
+      'mtr HOST: 交互式实时显示各跳丢包率与延迟（q 退出）',
+      'mtr -r HOST: 报告模式，输出一次统计后退出',
+      'mtr -w HOST: 宽输出，不截断主机名',
+      'mtr -n HOST: 不解析主机名，数字显示',
+      'mtr -c NUM HOST: 发送 NUM 轮探测后结束',
+      'mtr -i SEC HOST: 探测间隔秒数',
+      'mtr -4 / -6: 强制 IPv4 / IPv6',
+      'mtr -T / -u: 使用 TCP / UDP 探测（绕开 ICMP 被拦截的情况）',
+      'mtr -P PORT: 与 -T 搭配指定目标端口',
+      '读结果: 中间跳的丢包若在后续跳恢复，通常是 ICMP 限速而非真丢包'
+    ].join('\n'),
+    'ping': [
+      '-c NUM: 发送 NUM 个包后停止（Linux 默认无限）',
+      '-i SEC: 发包间隔秒数（默认 1）',
+      '-s SIZE: 指定数据部分字节数',
+      '-W SEC: 等待单次响应的超时时间',
+      '-w SEC: 整个命令的总超时时间',
+      '-t TTL: 设置 TTL',
+      '-I IFACE/IP: 指定出口网卡或源地址',
+      '-4 / -6: 强制 IPv4 / IPv6',
+      '-f: 洪泛模式（需 root，慎用）',
+      '-q: 只输出汇总统计',
+      '-D: 输出时间戳（便于对齐日志）',
+      '读结果: time 为往返延迟，loss 为丢包率；不通也可能是对方禁 ping 或防火墙拦截 ICMP'
+    ].join('\n'),
+    'ss / netstat': [
+      '-t / -u: 只看 TCP / UDP',
+      '-l: 只看监听状态的套接字',
+      '-n: 不解析服务名与主机名（数字显示，快且准确）',
+      '-p: 显示所属进程（多数情况需 root 才能看到别人的进程）',
+      '-a: 全部套接字（含监听与非监听）',
+      '-s: 输出协议统计摘要',
+      '-e: 显示套接字详细信息（inode、uid 等）',
+      '-o: 显示定时器信息',
+      'ss -tn state established: 只看已建立的 TCP 连接',
+      'ss -tulnp: 最常用的“谁在监听哪个端口”组合',
+      'ss -tlnp "sport = :80": 按端口过滤（ss 支持过滤表达式）',
+      'netstat: 同义选项 -tulnp；-r 看路由表、-i 看接口统计；net-tools 新系统可能未预装',
+      '注意: -p 看不到进程通常是权限不足，用 sudo 重试'
+    ].join('\n'),
+    'curl': [
+      '-I: 只发 HEAD 请求，查看响应头（调试接口最快）',
+      '-i: 输出中包含响应头',
+      '-v: 详细模式，显示请求/响应全过程与握手信息',
+      '-s: 静默模式，不显示进度与错误；-S 与 -s 搭配仍显示错误',
+      '-L: 自动跟随 3xx 重定向',
+      '-o FILE: 把响应体写入文件；-O 用远端文件名保存',
+      '-X METHOD: 指定方法（POST/PUT/DELETE/PATCH）',
+      '-H HEADER: 添加请求头，可多次使用（例如 Content-Type 这样的名值对）',
+      '-d DATA: 发送请求体（默认转为 POST）；-d @file 从文件读取',
+      '--data-urlencode: 对请求体做 URL 编码（表单常用）',
+      '-F "k=v": 以 multipart/form-data 上传表单或文件（-F "file=@path"）',
+      '-u USER:PASS: HTTP Basic 认证',
+      '-b / -c: 发送 cookie / 把响应的 cookie 写入文件',
+      '-k: 跳过 TLS 证书校验（仅调试自签证书时使用）',
+      '--connect-timeout / -m: 连接超时 / 整体最大耗时（秒）',
+      '-w "%{http_code}\\n": 输出状态码等指标（脚本判断成败常用）',
+      '-x PROXY: 通过代理访问',
+      '--retry N: 失败自动重试 N 次'
+    ].join('\n'),
+    'wget': [
+      'wget URL: 下载到当前目录，保留远端文件名',
+      '-O FILE: 指定输出文件名（-O - 输出到标准输出）',
+      '-c: 断点续传',
+      '-b: 后台下载，日志写入 wget-log',
+      '-q: 静默；-v 详细（默认）',
+      '-P DIR: 指定保存目录',
+      '-r: 递归下载（整站镜像，慎用）',
+      '-np: 递归时不向上进入父目录',
+      '-l N: 递归深度限制',
+      '-k: 下载后把 HTML 中的链接转换为本地相对路径',
+      '-p: 下载页面显示所需的全部资源（图片、CSS 等）',
+      '-m: 镜像模式，等价 -r -N -l inf --no-remove-listing',
+      '-N: 仅在远端文件更新时下载',
+      '--limit-rate=200k: 限速',
+      '-t N / --tries: 重试次数（0 或 inf 为无限）',
+      '--spider: 只检查链接是否有效，不下载内容',
+      '--user / --password: 认证信息',
+      '--no-check-certificate: 跳过证书校验（慎用）'
+    ].join('\n'),
+    'ssh': [
+      '-p PORT: 指定远端 SSH 端口（默认 22）',
+      '-i FILE: 指定私钥文件',
+      '-l USER: 指定登录用户名（等价于 user@host 写法）',
+      '-L LOCAL:LPORT:RHOST:RPORT: 本地端口转发',
+      '-R: 远程端口转发',
+      '-D PORT: 建立 SOCKS 代理',
+      '-N: 不执行远程命令，仅做端口转发',
+      '-f: 认证后转入后台',
+      '-T: 不分配伪终端（跑脚本常用）',
+      '-t: 强制分配伪终端（需要交互时）',
+      '-o Key=Value: 设置配置项，如 -o StrictHostKeyChecking=no、-o ConnectTimeout=5',
+      '-v / -vvv: 调试输出，排查连接问题',
+      '-C: 压缩传输',
+      '-A: 转发本地 agent（方便跳板机使用密钥，注意安全）',
+      '-J HOST: 通过跳板机连接（等价 ProxyJump）',
+      '注意: 首次连接会写入 known_hosts；私钥权限应设为 600'
+    ].join('\n'),
+    'scp / rsync': [
+      'scp -r DIR user@host:/path: 递归复制目录到远端',
+      'scp -P PORT: 指定 SSH 端口（注意是大写 P，与 ssh 的 -p 不同）',
+      'scp -i KEY: 指定私钥',
+      'scp -C: 传输时压缩',
+      'scp -p: 保留修改时间与权限',
+      'scp -l KBPS: 限速',
+      'rsync -a: 归档模式（递归 + 保留权限/时间/链接等，最常用）',
+      'rsync -v: 显示过程；-q 安静',
+      'rsync -z: 传输压缩（带宽紧张时有用）',
+      'rsync -P: 等价 --partial --progress，显示进度并支持断点续传',
+      'rsync -n / --dry-run: 演练，只显示将要做什么而不实际执行（配合 --delete 必做）',
+      'rsync --delete: 删除目标端源中不存在的文件（镜像同步，极谨慎）',
+      'rsync --exclude=PATTERN: 排除匹配项；--include 反向包含',
+      'rsync -e "ssh -p 2222": 指定远程 shell 与端口',
+      'rsync --bwlimit=5000: 限速（KB/s）',
+      '关键: src/ 表示复制目录内容，src 表示复制整个目录（会多一层）'
+    ].join('\n'),
+    'tar': [
+      '-c: 创建归档（打包）',
+      '-x: 解开归档',
+      '-t: 只列出归档内容，不解包',
+      '-f FILE: 指定归档文件名，必须紧跟文件名，通常放在选项组最后',
+      '-v: 显示处理的文件列表',
+      '-z: 用 gzip 压缩/解压（.tar.gz / .tgz）',
+      '-j: 用 bzip2（.tar.bz2）',
+      '-J: 用 xz（.tar.xz）',
+      '-C DIR: 切换到 DIR 再执行，用于控制打包/解包的路径基准',
+      '-p: 解包时保留权限（普通用户可能被限制）',
+      '--exclude=PATTERN: 打包时排除匹配的路径',
+      '-P: 保留绝对路径（默认会去掉开头的 /）',
+      '--strip-components=N: 解包时去掉 N 层目录（常用于跳过压缩包里的顶层目录）',
+      '-h: 打包时跟随符号链接，存实际文件内容',
+      '-X FILE: 从文件读取要排除的模式列表',
+      '常用组合: tar -czvf out.tar.gz dir/ 与 tar -xzvf out.tar.gz -C /dst'
+    ].join('\n'),
+    'zip / unzip': [
+      'zip -r out.zip dir/: 递归压缩目录',
+      'zip -q: 安静模式；-v 详细',
+      'zip -9 / -1: 最高 / 最低压缩级别（1-9）',
+      'zip -e: 设置密码加密（老式 ZipCrypto，弱，不建议用于敏感数据）',
+      'zip -x PATTERN: 排除匹配的文件',
+      'zip -j: 不保留目录结构，只存文件名',
+      'zip -u: 只更新 archive 中已变化或新增的文件',
+      'zip -d archive.zip NAME: 从归档中删除指定条目',
+      'unzip -l: 列出内容',
+      'unzip -d DIR: 解压到指定目录',
+      'unzip -o: 覆盖已存在文件且不询问；-n 从不覆盖',
+      'unzip -q: 安静模式',
+      'unzip -O CP936: 指定文件名编码（Windows 打包的中文 zip 常需要）',
+      'unzip -j: 解压时不还原目录结构',
+      'unzip -p: 把内容输出到标准输出，不落盘',
+      '注意: zip/unzip 可能未预装，Debian 系需 apt install zip unzip'
+    ].join('\n'),
+    'gzip / gunzip': [
+      '-d: 解压（等价于 gunzip）',
+      '-k: 压缩/解压后保留原文件',
+      '-c: 结果写到标准输出，不动原文件（配合 > 常用）',
+      '-r: 递归处理目录内文件（GNU）',
+      '-9 / -1: 最高 / 最低压缩级别',
+      '-f: 强制：目标已存在也覆盖，或对符号链接/非普通文件强制处理',
+      '-l: 列出压缩包原始大小与压缩比（不压缩信息）',
+      '-t: 测试压缩包完整性',
+      '-N: 保存/恢复原始文件名与时间戳',
+      '-v: 显示压缩比等详细信息',
+      '注意: 默认会删除原文件；gzip 只处理单文件，多文件打包请先 tar'
+    ].join('\n'),
+    'bzip2 / bunzip2': [
+      '-d: 解压（等价于 bunzip2）',
+      '-k: 保留原文件',
+      '-c: 输出到标准输出',
+      '-f: 强制覆盖',
+      '-z: 强制压缩（默认行为）',
+      '-9 / -1: 块大小与压缩级别（100k-900k 块，级别越高越慢越好）',
+      '-t: 测试完整性',
+      '-v: 显示压缩比',
+      '注意: 压缩率通常优于 gzip 但速度更慢；同样只处理单文件'
+    ].join('\n'),
+    'xz / unxz': [
+      '-d: 解压（等价于 unxz）',
+      '-k: 保留原文件',
+      '-c: 输出到标准输出',
+      '-f: 强制覆盖',
+      '-0 到 -9: 压缩预设，数字越大压缩率越高、速度越慢（默认 -6）',
+      '-e: 极限压缩（更慢）',
+      '-T NUM: 多线程压缩（-T 0 用满所有核心）',
+      '-l: 列出压缩包信息',
+      '-t: 测试完整性',
+      '--threads: 同 -T（长选项）',
+      '注意: 压缩率最高但最耗 CPU 和内存；解压大包时注意内存占用'
+    ].join('\n'),
+    'tee': [
+      '-a: 追加而不是覆盖',
+      '-i: 忽略中断信号 SIGINT（不因 Ctrl+C 退出）',
+      '-p: 检查写入错误（GNU）',
+      '--output-error=MODE: 指定写失败时的行为（warn/warn-nopipe/exit/exit-nopipe）',
+      '常见用法: CMD 2>&1 | tee -a build.log 保存并同时看输出',
+      '特权写文件: echo x | sudo tee /etc/file（> 重定向不会走 sudo）'
+    ].join('\n'),
+    'clear': [
+      '只清空当前可见屏幕，不清除滚动缓冲区历史（能否回滚取决于终端）',
+      '等价命令: printf "\\033c" 或 tput reset',
+      'reset: 若终端输出乱码（如误 cat 了二进制文件），用 reset 恢复正常',
+      '注意: cls 在部分 Windows 终端可用，Linux 下为 clear'
+    ].join('\n'),
+    'echo': [
+      '-n: 输出后不换行',
+      '-e: 解释反斜杠转义（\\n 换行、\\t 制表、\\\\ 反斜杠、\\033 颜色等）',
+      '-E: 关闭转义解释（默认，视实现）',
+      '注意: bash 内建 echo 默认不解释转义；/bin/echo 行为可能不同',
+      '可移植性: 脚本里需要稳定行为时用 printf',
+      '写文件: echo "text" > file（覆盖）、>> file（追加）'
+    ].join('\n'),
+    'printf': [
+      'printf FORMAT ARGS: 按格式输出，不自动换行（需自己写 \\n）',
+      '%s: 字符串；%d 整数；%f 浮点；%x 十六进制；%c 单个字符',
+      '%-10s: 左对齐占 10 宽；%05d 补零到 5 位；%.2f 保留两位小数',
+      '\\\\n: 换行；\\\\t 制表；\\\\033[31m 红色（配合终端颜色）',
+      '%q: shell 转义后的形式，便于安全拼接命令（bash）',
+      'printf "%s\\n" a b c: 格式复用，输出三行（比 echo 更可预测）',
+      '常用于: 生成定宽表格、写二进制头、构造带转义的字符串'
+    ].join('\n'),
+    'nl': [
+      '-b a: 给所有行编号（含空行）',
+      '-b t: 只给非空行编号（默认）',
+      '-b n: 不编号',
+      '-n ln|rn|rz: 行号位置，左对齐 / 右对齐不补零 / 右对齐补零',
+      '-w NUM: 行号列宽度',
+      '-s STRING: 行号与内容的间隔字符串（默认制表符）',
+      '-v NUM: 起始行号',
+      '-i NUM: 行号步长',
+      '-p: 不在逻辑页开始处重新编号',
+      '对比: cat -n 与 nl 都能编号，但 nl 对空行与格式控制更细'
+    ].join('\n'),
+    'file': [
+      '-b: 不输出文件名，只输出类型描述',
+      '-i: 输出 MIME 类型（如 text/plain; charset=utf-8）',
+      '-I: 同 -i 的简写（视版本）',
+      '-L: 跟随符号链接，检测目标文件',
+      '-h: 不跟随符号链接（与 -L 相反）',
+      '-z: 深入查看压缩文件内部内容',
+      '-s: 对块设备/字符设备也读取内容检测',
+      '-f FILE: 从文件读取待检测的路径列表',
+      '--mime-encoding: 只输出检测到的字符编码'
+    ].join('\n'),
+    'stat': [
+      '默认输出: 文件大小、块数、inode、硬链接数、权限、UID/GID、三个时间戳',
+      '-c FORMAT: 自定义输出，如 -c "%n %s %A %U %G %y"',
+      '  常用占位: %n 文件名、%s 字节大小、%F 类型、%A 权限、%U/%G 属主/属组、%y 修改时间、%i inode、%h 硬链接数',
+      '-f: 显示所属文件系统信息而不是文件信息',
+      '-L: 跟随符号链接，显示目标文件信息',
+      '-t: 精简的单行输出（便于脚本解析）',
+      '--printf=FORMAT: 类似 -c，但会解释反斜杠转义',
+      '时间戳: Access(访问)、Modify(内容修改)、Change(元数据/权限变更)'
+    ].join('\n'),
+    'wc': [
+      '-l: 只统计行数',
+      '-w: 只统计单词数（以空白分隔）',
+      '-c: 统计字节数',
+      '-m: 统计字符数（多字节编码下与 -c 不同）',
+      '-L: 输出最长一行的长度',
+      '--files0-from=FILE: 从 NUL 分隔的文件读取待统计路径',
+      '常见: cat f | wc -l 统计行数；ls | wc -l 统计条目数'
+    ].join('\n'),
+    'diff': [
+      '-u: 统一格式（unified diff），补丁与代码评审最常用',
+      '-c: 上下文格式（context diff，较老）',
+      '-i: 忽略大小写',
+      '-w: 忽略所有空白差异',
+      '-b: 忽略空白数量的变化',
+      '-B: 忽略纯空行的增删',
+      '-r: 递归比较两个目录',
+      '-q: 只报告是否不同，不输出具体差异（脚本判断常用）',
+      '-y: 并排显示两边内容（side by side）',
+      '--color=auto: 彩色高亮差异',
+      '-N: 把不存在的文件当作空文件（配合目录比较时能显示新增文件）',
+      '-x PATTERN: 比较目录时排除匹配的文件',
+      '退出码: 0 相同、1 有差异、2 出错（脚本判断依据）'
+    ].join('\n'),
+    'tac': [
+      '按行逆序输出（最后一行先出），与 cat 相反',
+      '-b: 把分隔符放在记录前面而不是后面（GNU，影响首尾行的拼接方式）',
+      '-r: 把分隔符当作正则（GNU）',
+      '-s STRING: 使用指定分隔符代替换行（GNU）',
+      '常见: tac app.log | head 快速看最新日志行（大文件仍建议 tail）'
+    ].join('\n'),
+    'tr': [
+      'tr SET1 SET2: 把 SET1 中的字符逐一替换为 SET2 对应位置字符',
+      '-d: 删除 SET1 中的字符',
+      '-s: 把 SET1 中连续重复的字符压缩成一个',
+      '-c: 取 SET1 的补集（配合 -d 可删除“非指定字符”）',
+      '-t: 先把 SET1 截断到与 SET2 等长再替换',
+      '范围: a-z、A-Z、0-9；还可用 POSIX 字符类 [:alpha:]、[:digit:]、[:space:]、[:punct:]',
+      '转义: \\n 换行、\\t 制表、\\r 回车、\\0 NUL',
+      '常见: tr a-z A-Z 转大写、tr -d "\\r" 去掉 Windows 回车、tr -s " " 压缩空格',
+      '注意: tr 只处理字符级映射，不能替换整串（那用 sed）'
+    ].join('\n'),
+    'column': [
+      '-t: 自动推断列数并按内容对齐成表格',
+      '-s SEP: 指定输入分隔符（如 -s :）',
+      '-c NUM: 指定输出总宽度（视实现）',
+      '-x: 先按行填充再换列（默认按列填充）',
+      '-o SEP: 输出列之间使用指定分隔符',
+      '-n: 不合并连续分隔符',
+      '常见: mount | column -t 把输出对齐；cat /etc/passwd | column -t -s:',
+      '注意: 部分发行版默认不含 column（util-linux 包内）'
+    ].join('\n'),
+    'sort': [
+      '-n: 按数值大小排序（否则 "10" 会排在 "9" 前面）',
+      '-h: 按人类可读单位排序（1K < 1M < 1G）',
+      '-r: 反序',
+      '-k N[,M]: 按第 N 到 M 个字段排序（如 -k2,2 表示只按第 2 列）',
+      '-t SEP: 指定字段分隔符，常用冒号或逗号',
+      '-u: 排序并去重（保留唯一行）',
+      '-f: 忽略大小写',
+      '-b: 忽略行首空白',
+      '-V: 按版本号排序（1.9 < 1.10）',
+      '-R: 随机排序（打乱）',
+      '-o FILE: 输出到文件（可比 > 安全地覆盖输入文件）',
+      '-c: 只检查是否已排序，不输出（脚本用退出码判断）',
+      '-m: 合并多个已排序文件',
+      '稳定性: -s 禁用最后兜底比较，保持等价行的原始顺序（GNU）'
+    ].join('\n'),
+    'uniq': [
+      '只处理相邻重复行，通常先 sort 再用',
+      '-c: 在每行前显示重复次数',
+      '-d: 只显示有重复的行',
+      '-D: 显示所有重复行（不只是每组一行）',
+      '-u: 只显示不重复（唯一）的行',
+      '-i: 忽略大小写',
+      '-f N: 跳过前 N 个字段再比较',
+      '-s N: 跳过前 N 个字符再比较',
+      '-w N: 只比较前 N 个字符',
+      '常见: sort f | uniq -c | sort -rn 统计出现次数并排序',
+      '注意: 不先排序就 uniq，只会去掉相邻的重复行'
+    ].join('\n'),
+    'cut': [
+      '-d SEP: 指定字段分隔符（默认制表符）',
+      '-f LIST: 按字段取，如 -f1、-f1,3、-f2-4',
+      '-c LIST: 按字符位置取，如 -c1-10',
+      '-b LIST: 按字节位置取',
+      '--complement: 取补集（排除指定字段/字符）',
+      '--output-delimiter=STR: 自定义输出分隔符',
+      '-s: 不含分隔符的行直接跳过（默认会原样输出）',
+      '注意: cut 不支持“多个空格当一个分隔符”，处理空格对齐文本请用 awk'
+    ].join('\n'),
+    'sed': [
+      '-n: 关闭默认输出，只有显式 p 才打印（常配 -n "1,10p"）',
+      '-e SCRIPT: 指定脚本，可多次使用以串联多条命令',
+      '-f FILE: 从文件读取脚本',
+      '-i[SUFFIX]: 直接修改文件；-i.bak 先备份为 .bak（GNU 风格，BSD/macOS 写法不同）',
+      '-E / -r: 使用扩展正则，少写反斜杠',
+      '-s: 把多个文件当作独立流处理（行号各自从 1 开始）',
+      '-z: 以 NUL 作为行分隔符（处理含换行的文件名）',
+      '--debug: 输出脚本执行过程（GNU 4.2+）',
+      '命令: s/旧/新/g 全局替换、d 删除、p 打印、a 追加、i 插入、y 字符映射',
+      '地址: N 第 N 行、N,M 范围、$ 最后一行、/regex/ 匹配行、! 取反',
+      '常用: sed -i "s/old/new/g" file、sed "/pattern/d"'
+    ].join('\n'),
+    'awk': [
+      '-F SEP: 指定字段分隔符，常用冒号、逗号或制表符',
+      '-v VAR=VAL: 在执行前定义变量（如 -v n=10）',
+      '-f FILE: 从文件读取程序',
+      '字段: $1,$2…第 N 列，$0 整行，NF 字段数，NR 当前行号，FNR 当前文件内行号',
+      '模式: /regex/ 匹配行；NR==1 第一行；$3>100 条件；BEGIN{} 预处理、END{} 收尾',
+      '常用函数: length()、substr()、split()、gsub()、toupper()、sprintf()',
+      '输出: print $1,$3；printf "%-10s %s\\n", $1, $2',
+      '常用示例: 按冒号切分取第一列、按条件筛选行、用 END{print NR} 统计行数',
+      '注意: 程序部分建议用单引号包裹，避免 shell 展开 $1'
+    ].join('\n'),
+    'xargs': [
+      '-n NUM: 每次命令最多传 NUM 个参数',
+      '-I {}: 用 {} 作为占位符，每次替换为一个输入项（保证一一对应）',
+      '-0 / --null: 以 NUL 作为输入分隔符，配合 find -print0 处理含空格文件名',
+      '-d DELIM: 自定义输入分隔符',
+      '-p: 执行前打印命令并等待确认',
+      '-t: 执行前打印实际执行的命令',
+      '-r: 输入为空时不执行命令（GNU，避免空跑一次）',
+      '-L NUM: 每次处理 NUM 行',
+      '-P NUM: 并行执行 NUM 个进程（-P 0 为不限）',
+      '-a FILE: 从文件而不是标准输入读取参数',
+      '-E STR: 设置结束标记字符串',
+      '注意: 参数含空格时务必用 -0 或 -I；默认行为会做引号与反斜杠处理'
+    ].join('\n'),
+    'realpath': [
+      'realpath PATH: 输出解析符号链接后的绝对路径（路径必须存在）',
+      '-e: 要求路径的所有组成部分都存在，否则报错',
+      '-m: 允许路径不存在，仍做逻辑上的规范化（GNU）',
+      '-L: 逻辑解析，保留 .. 的语义（默认按物理路径解析）',
+      '-P: 物理解析，先解析符号链接再处理 ..（默认）',
+      '--relative-to=DIR: 输出相对于 DIR 的路径（GNU）',
+      '--no-symlinks: 完全不解析符号链接（GNU，较新版本）',
+      '-q: 出错时不输出错误信息，只用退出码'
+    ].join('\n'),
+    'basename / dirname': [
+      'basename /a/b/c.txt: 输出 c.txt',
+      'basename PATH SUFFIX: 顺带去掉后缀，如 basename /a/x.conf .conf 输出 x',
+      '-a: 支持多个路径参数，逐个处理',
+      '-s SUFFIX: 对每个参数都去掉该后缀（与 -a 搭配）',
+      '-z: 输出以 NUL 结尾（GNU）',
+      'dirname /a/b/c.txt: 输出 /a/b',
+      'dirname -z PATH: NUL 结尾输出（GNU）',
+      '注意: 参数以 - 开头时加 -- 以免被当成选项'
+    ].join('\n'),
+    'readlink': [
+      'readlink LINK: 输出符号链接指向的原始目标（不解析多级）',
+      '-f: 递归解析到最终存在的绝对路径（GNU，最常用）',
+      '-e: 类似 -f，但要求目标必须存在',
+      '-m: 类似 -f，但允许目标不存在',
+      '-n: 输出不换行',
+      '-q: 静默，失败不报错',
+      '-s: 不输出错误信息（与 -q 类似，实现差异）',
+      '注意: 只看一级指向可用 readlink LINK；要绝对真实路径用 readlink -f'
+    ].join('\n'),
+    'md5sum / sha256sum': [
+      'md5sum FILE: 输出 MD5 校验和与文件名',
+      'sha256sum FILE: 输出 SHA-256 校验和（推荐用于完整性校验）',
+      '-c FILE: 按校验文件逐项校验（校验文件中需含“哈希 文件名”）',
+      '--quiet: 与 -c 搭配，只输出失败项',
+      '--status: 与 -c 搭配，不输出内容，只用退出码（脚本判断）',
+      '-b / -t: 以二进制 / 文本模式读取（Windows 上有区别）',
+      '-z: 输出以 NUL 结尾，便于配合 -c 处理特殊文件名',
+      '--tag: BSD 风格的输出格式',
+      '生成与校验: sha256sum f1 f2 > SHA256SUMS 然后 sha256sum -c SHA256SUMS',
+      '注意: md5/sha1 已不适合安全用途，仅用于兼容或非对抗性校验'
+    ].join('\n'),
+    'tree': [
+      '-L NUM: 限制显示的目录深度',
+      '-a: 显示隐藏文件（以 . 开头）',
+      '-d: 只显示目录',
+      '-f: 显示完整路径而不是相对缩进名',
+      '-I PATTERN: 排除匹配的目录/文件（如 -I "node_modules|.git"）',
+      '-P PATTERN: 只显示匹配的文件',
+      '--prune: 配合 -P 时，修剪掉不含匹配文件的空目录',
+      '-C: 彩色输出',
+      '-h: 显示文件大小（-h 与 --du 搭配按目录累计）',
+      '--du: 显示每个目录的累计大小',
+      '-s: 显示大小',
+      '-u: 显示属主',
+      '-o FILE: 输出到文件（含颜色转义）',
+      '-J: 输出 JSON 格式（便于程序解析）',
+      '-X: 输出 XML 格式'
+    ].join('\n'),
+    'cal': [
+      'cal: 显示当月日历',
+      'cal YEAR: 显示整年',
+      'cal MONTH YEAR: 显示指定年月',
+      '-3: 显示上月、本月、下月三个月（ncal/部分实现）',
+      '-y: 显示整年（同 cal YEAR）',
+      '-1: 只显示当月',
+      '-m: 以周一为一周起始（GNU）',
+      '-j: 显示儒略日（一年中的第几天）',
+      '-A NUM / -B NUM: 额外显示之后 / 之前 NUM 个月（GNU）',
+      'ncal: 另一种日历视图（把星期放在左侧）'
+    ].join('\n'),
+    'pgrep / pkill': [
+      'pgrep PATTERN: 按进程名（模式）查找 PID',
+      '-f: 匹配完整命令行，而不只是进程名（脚本名/参数也能匹配）',
+      '-l: 同时输出进程名',
+      '-a: 输出完整命令行（pgrep）',
+      '-u USER: 只看指定用户的进程',
+      '-x: 进程名必须完全匹配，而不是子串',
+      '-n: 只返回最新的一个匹配',
+      '-o: 只返回最老的一个匹配',
+      '-c: 只输出匹配数量',
+      '-G GID / -s SID: 按组 / 会话筛选',
+      '-P PPID: 按父进程筛选',
+      'pkill: 与 pgrep 条件相同但直接发信号，默认 SIGTERM',
+      'pkill -9 -f "python worker.py": 按完整命令行强制杀死',
+      '注意: 先用 pgrep 同名条件确认匹配范围，再换成 pkill，避免误杀'
+    ].join('\n'),
+    'lsof': [
+      'lsof FILE: 查看谁打开了该文件',
+      'lsof +D DIR: 递归查看目录下所有被打开的文件（较慢）',
+      '-i: 查看网络连接，可加 -i :80 或 -i tcp:443',
+      '-i -sTCP:LISTEN: 只看监听状态的 TCP',
+      '-p PID: 查看指定进程打开的文件',
+      '-u USER: 查看指定用户打开的文件',
+      '-c NAME: 按进程名筛选',
+      '-n: 不解析主机名（快）；-P 不解析端口名',
+      '-t: 只输出 PID（便于 kill $(lsof -t ...)）',
+      '-r SEC: 重复刷新（监控模式）',
+      '-d 1-2: 只看文件描述符范围，如 -d 0-2 看标准输入输出',
+      '注意: 查其他用户的进程通常需要 root；目标被占用/端口被监听时最先查它'
+    ].join('\n'),
+    'dmesg': [
+      'dmesg: 输出内核环形缓冲区消息（硬件、驱动、OOM、磁盘错误）',
+      '-T: 把时间戳转为可读日期（GNU）',
+      '-H: 人类可读并分页显示',
+      '-w / --follow: 实时跟踪新消息',
+      '-l LEVEL: 按级别过滤（emerg/alert/crit/err/warn/notice/info/debug）',
+      '-f FACILITY: 按设施过滤（kern/user/daemon 等）',
+      '-k: 只看内核消息（较老实现）',
+      '-c: 输出后清空缓冲区（需权限，慎用）',
+      '-n LEVEL: 设置控制台显示级别',
+      '--clear / --read-clear: 清空缓冲区（较新实现）',
+      '注意: 许多系统的 dmesg 受 kernel.dmesg_restrict 限制，需 sudo；持久化日志请查 journalctl -k'
+    ].join('\n'),
+    'timedatectl': [
+      'timedatectl: 显示时间、时区、NTP 同步状态与 RTC 设置',
+      'timedatectl set-time "YYYY-MM-DD HH:MM:SS": 设置系统时间（需关闭自动同步）',
+      'timedatectl set-timezone Asia/Shanghai: 设置时区',
+      'timedatectl list-timezones: 列出所有可用时区',
+      'timedatectl set-ntp true|false: 开启/关闭网络时间同步',
+      'timedatectl set-local-rtc 0|1: 设置硬件时钟是否使用 UTC（推荐 0）',
+      'timedatectl timesync-status: 查看同步源与偏差（较新 systemd）',
+      '注意: 启用 NTP 时手动 set-time 会被拒绝，需先 set-ntp false'
+    ].join('\n'),
+    'lsblk': [
+      'lsblk: 树状列出所有块设备（磁盘、分区、LVM、加密卷）',
+      '-f: 显示文件系统类型、UUID、挂载点',
+      '-o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT: 自定义列',
+      '-p: 显示完整设备路径（/dev/sda1）',
+      '-l: 线性输出而不是树状',
+      '-a: 包含空设备在内的所有设备',
+      '-d: 只显示磁盘本身，不显示分区',
+      '-J / -P: 以 JSON / key=value 格式输出（便于脚本解析）',
+      '-b: 以字节为单位显示大小',
+      '-m: 显示权限与属主',
+      '-e MAJ:MIN: 排除指定设备'
+    ].join('\n'),
+    'lscpu': [
+      'lscpu: 显示 CPU 架构、型号、核心数、线程数、缓存、虚拟化支持等',
+      '-e: 以表格列出每个逻辑 CPU 的详细信息',
+      '-p: 解析友好格式（可指定 -p cpu,node,socket 等列）',
+      '-J: JSON 输出',
+      '-c: 只显示离线的 CPU',
+      '-x: 额外显示十六进制掩码',
+      '-s DIR: 从指定 sysfs 目录读取（调试用）',
+      '补充: 更细的型号/频率可用 cat /proc/cpuinfo、lscpu -e、turbostat'
+    ].join('\n'),
+    'history': [
+      'history: 列出当前 shell 的命令历史',
+      'history NUM: 只显示最近 NUM 条',
+      '-c: 清空当前会话的历史列表（不删历史文件）',
+      '-d OFFSET: 删除指定编号的条目',
+      '-w: 把当前会话历史写入历史文件',
+      '-a: 追加当前会话新增条目到历史文件',
+      '-r: 从历史文件读入当前会话',
+      '-n: 读入历史文件中尚未读过的行',
+      '复用: !! 上一条、!N 第 N 条、!STRING 最近以 STRING 开头、!$ 上一条的最后一个参数',
+      '搜索: Ctrl+R 反向增量搜索，再按 Ctrl+R 继续往前找',
+      '注意: 历史默认写入 ~/.bash_history，敏感命令前加空格可避免记录（需 HISTCONTROL=ignorespace）'
+    ].join('\n'),
+    'time': [
+      'time CMD: 统计命令耗时，输出 real（墙钟）、user（用户态 CPU）、sys（内核态 CPU）',
+      'real 明显大于 user+sys 时，通常是在等待 IO 或网络',
+      'user 高说明计算密集，sys 高说明系统调用或 IO 密集',
+      '/usr/bin/time -v CMD: 输出最大内存、缺页、上下文切换等详细资源统计（GNU time）',
+      '/usr/bin/time -o FILE CMD: 把统计写入文件',
+      '/usr/bin/time -f "elapsed %e s" CMD: 自定义输出格式',
+      'shell 内建 time 与 /usr/bin/time 选项不同，脚本中建议写全路径',
+      'bash 可用 TIMEFORMAT 控制内建 time 的输出格式'
+    ].join('\n'),
+    'timeout': [
+      'timeout DURATION CMD: 超时后终止命令，时长支持 5、5s、2m、1h',
+      '-s SIG: 指定超时发送的信号（默认 TERM）',
+      '-k DURATION: 发出初始信号后再等待这么久，仍未退出则发送 KILL',
+      '--preserve-status: 让命令自身的退出码透出，而不是超时码 124',
+      '--foreground: 在前台运行，便于命令读取终端输入',
+      '-v: 显示被执行命令的信息（实现差异）',
+      '退出码: 124 表示发生超时，125 表示 timeout 本身出错，126/127 无法执行命令',
+      '常见: timeout 10 curl -s URL || echo "超时或失败"'
+    ].join('\n'),
+    'nice / renice': [
+      'nice -n N CMD: 以指定 nice 值启动命令（-20 最高优先级，19 最低，默认 0）',
+      'nice CMD: 不带 -n 时默认加 10，即降低优先级',
+      'nice -n -5 CMD: 提高优先级，需要 root',
+      'renice N -p PID: 调整已运行进程的优先级',
+      'renice N -u USER: 调整某用户所有进程的优先级',
+      'renice N -g PGID: 调整进程组',
+      '查看: ps -o pid,ni,cmd -p PID 或 top 中的 NI 列',
+      '注意: 普通用户只能把 nice 值调大（降低优先级），不能调小'
+    ].join('\n'),
+    'shutdown / reboot / poweroff': [
+      'shutdown -h now: 立即关机（-h 为 halt 模式）',
+      'shutdown -h +10: 10 分钟后关机（+N 表示分钟后）',
+      'shutdown -r now: 立即重启；shutdown -r 23:00 指定时刻重启',
+      'shutdown -c: 取消已计划的关机',
+      'shutdown -k: 只发警告不真的关机（演练）',
+      'reboot: 立即重启',
+      'poweroff: 立即关机并断电',
+      'halt: 停机但可能不断电',
+      'systemctl reboot / poweroff / suspend: systemd 下的等价命令',
+      '注意: 需要 root；生产环境建议先 wall 广播并用 shutdown +N 留出缓冲'
+    ].join('\n'),
+    'traceroute / tracepath': [
+      'traceroute HOST: 逐跳显示到目标的路径与延迟',
+      '-n: 不解析主机名（快，输出更整齐）',
+      '-m NUM: 最大跳数（默认 30）',
+      '-q NUM: 每跳探测次数（默认 3）',
+      '-w SEC: 等待响应超时',
+      '-I: 使用 ICMP Echo（更容易穿过某些防火墙，需 root）',
+      '-T: 使用 TCP SYN（常用于被测端只放行 TCP 的场景）',
+      '-p PORT: 与 -T 搭配指定端口',
+      '-U: 使用 UDP（默认方式，端口从 33434 起）',
+      '-4 / -6: 强制 IPv4 / IPv6',
+      'tracepath HOST: 通常无需 root，同时显示 MTU 与路径 MTU 变化',
+      '读结果: 出现 * 多为中间设备不回应探测包，不一定是断链'
+    ].join('\n'),
+    'alias / unalias': [
+      'alias: 不带参数时列出当前所有别名',
+      'alias NAME=VALUE: 定义别名，如 alias ll="ls -alF"',
+      'alias NAME: 查看某个别名的定义',
+      'unalias NAME: 删除指定别名',
+      'unalias -a: 删除全部别名',
+      '持久化: 写入 ~/.bashrc（交互式 bash）或 ~/.bash_aliases 并在 .bashrc 中加载',
+      '查看真实命令: alias 不会出现在 which 结果里，用 type NAME 判断是否被别名覆盖',
+      '注意: 别名只在交互式 shell 默认展开；脚本中通常不启用，需要显式 shopt -s expand_aliases'
+    ].join('\n'),
+    'export': [
+      'export VAR=value: 定义并导出变量给子进程',
+      'export VAR: 把已存在的变量标记为导出（值不变）',
+      'export -n VAR: 取消导出（保留变量值但不再传给子进程）',
+      'export -p: 列出当前所有已导出的变量（可直接执行的格式）',
+      'export -f FUNC: 导出函数给子 shell（bash）',
+      '查看: env 或 printenv 只显示已导出的变量；set 显示所有变量与函数',
+      '持久化: 写入 ~/.bashrc 或 ~/.profile',
+      '常见: export PATH="$PATH:/opt/bin" 追加路径',
+      '注意: 普通变量赋值不会自动传给子进程，必须 export'
+    ].join('\n'),
+    'env / printenv': [
+      'env: 列出所有已导出的环境变量',
+      'env VAR=value CMD: 用临时环境变量执行命令，不污染当前 shell',
+      'env -i CMD: 清空环境后执行（排查“环境相关”的问题很有用）',
+      'env -u VAR CMD: 执行时移除某个变量',
+      'env -0: 以 NUL 分隔输出（GNU）',
+      'printenv: 列出全部环境变量；printenv VAR 只输出该变量的值',
+      'printenv -0: NUL 分隔输出（GNU）',
+      '区别: printenv 不能修改变量或执行命令，只做查询'
+    ].join('\n'),
+    'who / w': [
+      'who: 列出当前登录的用户、终端、登录时间与来源',
+      'who -b: 显示系统上次启动时间',
+      'who -r: 显示当前运行级别',
+      'who -q: 只输出用户名与登录人数',
+      'who -u: 显示空闲时间与进程 PID',
+      'who am i: 只显示自己这条会话',
+      'whoami: 只输出当前用户名（与 who 无关）',
+      'w: 在 who 基础上增加每个用户正在执行的命令与系统负载',
+      'w -h: 不显示表头',
+      'w -s: 精简格式',
+      'w USER: 只看指定用户',
+      '注意: 这些命令读 utmp/wtmp，容器或某些登录方式下可能不完整'
+    ].join('\n'),
+    'last': [
+      'last: 显示最近的登录、登出与重启记录（读 /var/log/wtmp）',
+      'last -n NUM: 只显示最近 NUM 条',
+      'last USER: 只看指定用户',
+      'last tty1: 只看指定终端',
+      'last -x: 同时显示关机与运行级别变更记录',
+      'last -i: 以 IP 而不是主机名显示来源',
+      'last -F: 显示完整时间（含秒与年份）',
+      'lastb: 查看失败的登录尝试（读 /var/log/btmp，需 root）',
+      'lastlog: 查看每个用户最近一次登录时间',
+      '注意: 日志轮转后历史范围有限；systemd 系统也可用 journalctl 查登录记录'
+    ].join('\n'),
+    'type / command': [
+      'type NAME: 说明该名称是别名、函数、内建命令还是外部文件，并显示其位置',
+      'type -a NAME: 列出所有同名项（别名、函数、内建、各 PATH 下的文件）',
+      'type -t NAME: 只输出类型关键字（alias/function/builtin/file/keyword）',
+      'type -p NAME: 只输出文件路径（没找到则无输出）',
+      'type -P NAME: 强制只在 PATH 中查找，忽略别名与函数',
+      'command -v NAME: 输出可执行位置或名称，脚本中判断命令是否存在最常用',
+      'command -V NAME: 输出更详细的说明（类似 type）',
+      'command NAME ARGS: 跳过别名与函数，直接执行外部命令或内建命令',
+      '常见: command -v node >/dev/null || echo "未安装 node"',
+      '区别: which 只看 PATH，看不到别名/函数/内建；type 更全面'
+    ].join('\n'),
+    'crontab': [
+      'crontab -l: 列出当前用户的定时任务',
+      'crontab -e: 编辑定时任务（用 $EDITOR 指定的编辑器）',
+      'crontab -r: 删除当前用户的全部定时任务（无确认，慎用）',
+      'crontab -i: 与 -r 搭配时先询问确认',
+      'crontab FILE: 用文件内容整体替换当前用户的任务',
+      'crontab -u USER: 操作指定用户的任务（需 root）',
+      '格式: 分 时 日 月 周 命令，如 30 2 * * * /path/backup.sh',
+      '特殊: @reboot、@daily、@hourly、@weekly、@monthly 等简写',
+      '注意: cron 环境变量精简，脚本里用绝对路径；输出会发邮件或需自行重定向到日志',
+      '系统级任务: /etc/crontab 与 /etc/cron.d/ 支持多一个“用户”字段'
+    ].join('\n'),
+    'man / --help / info': [
+      'man NAME: 查看手册页；man N NAME 指定章节（1 命令、5 配置文件格式、8 管理命令）',
+      'man -k KEYWORD: 按关键字搜索手册（等价 apropos）',
+      'man -f NAME: 显示该名称对应的手册条目（等价 whatis）',
+      'man -a NAME: 依次显示所有章节中的同名手册',
+      'man -P PAGER NAME: 指定分页器',
+      '阅读中: / 向下搜索、? 向上搜索、n/N 跳转、q 退出、h 帮助',
+      'CMD --help: 大多数 GNU 工具支持的简要用法（比 man 快）',
+      'info NAME: GNU 的另一种文档系统，节点式导航（适合 coreutils/bash）',
+      'help NAME: bash 内建命令的帮助（如 help cd）',
+      'apropos / whatis: 分别按描述搜索、按名称查一句话说明'
+    ].join('\n'),
+    'nano': [
+      'nano FILE: 打开或新建文件',
+      '-l / --linenumbers: 显示行号',
+      '-w / --nowrap: 不自动折行（编辑长配置行更安全）',
+      '-m / --mouse: 启用鼠标',
+      '-v / --view: 只读模式查看',
+      '-B / --backup: 保存时生成备份文件',
+      '-c / --constantshow: 持续显示光标位置',
+      'Ctrl+O: 保存（Write Out），回车确认文件名',
+      'Ctrl+X: 退出；有未保存修改会询问是否保存',
+      'Ctrl+W: 搜索；Ctrl+\\ 搜索并替换',
+      'Ctrl+K: 剪切当前行；Ctrl+U 粘贴',
+      'Ctrl+G: 帮助；Ctrl+C 显示当前光标位置',
+      'Alt+U: 撤销；Alt+E 重做（较新版本）'
+    ].join('\n'),
+    'watch': [
+      'watch CMD: 每 2 秒重复执行命令并全屏刷新结果',
+      '-n SEC: 指定刷新间隔（最小约 0.1 秒）',
+      '-d: 高亮显示两次输出之间的差异',
+      '-t: 不显示顶部标题栏（时间与命令）',
+      '-g: 输出变化时退出（适合等待状态改变，GNU）',
+      '-e: 命令出错时停止刷新（GNU）',
+      '-c: 解释输出中的 ANSI 颜色序列',
+      '-x: 把后续参数整体交给 exec 执行，便于传复杂参数',
+      '注意: 命令经 sh -c 执行，含管道或重定向时用引号包起来'
+    ].join('\n'),
+    'tmux': [
+      'tmux: 新建一个会话并进入',
+      'tmux new -s NAME: 新建命名会话（推荐，便于以后找回）',
+      'tmux ls: 列出所有会话',
+      'tmux attach -t NAME: 重新接入会话；tmux a 接入最近的会话',
+      'tmux kill-session -t NAME: 结束指定会话；tmux kill-server 结束全部',
+      'tmux detach: 或会话内按 C-b d 分离，进程继续在后台运行',
+      'C-b c: 新建窗口；C-b n / p 下/上一个窗口；C-b , 重命名窗口',
+      'C-b %: 垂直分屏；C-b " 水平分屏；C-b 方向键 切换窗格',
+      'C-b z: 当前窗格最大化/还原；C-b x 关闭当前窗格',
+      'C-b [ : 进入复制模式，可滚动查看历史输出（q 退出）',
+      'C-b ?: 查看全部快捷键',
+      '配置: 写入 ~/.tmux.conf，如 set -g mouse on 开启鼠标'
+    ].join('\n'),
+    'screen': [
+      'screen: 新建会话并进入',
+      'screen -S NAME: 新建命名会话',
+      'screen -ls: 列出会话及其状态（Attached / Detached）',
+      'screen -r NAME: 恢复会话；screen -d -r NAME 踢掉其他终端后接管',
+      'screen -x NAME: 多人同时接入同一会话',
+      'screen -S NAME -X quit: 结束指定会话',
+      'C-a c: 新建窗口；C-a n / p 下/上一个窗口；C-a N 切到第 N 个窗口',
+      'C-a d: 分离（detach），程序继续运行',
+      'C-a A: 重命名当前窗口；C-a k 关闭当前窗口',
+      'C-a [: 进入回滚模式，用方向键/PgUp 查看历史输出',
+      'C-a ?: 查看帮助；C-a \\ 强行退出所有窗口',
+      '配置: 写入 ~/.screenrc'
+    ].join('\n'),
+    'getent': [
+      'getent passwd: 列出所有用户账号记录',
+      'getent passwd USER: 查询指定用户（返回一行，含 UID/GID/家目录/shell）',
+      'getent group [GROUP]: 查询组及其成员',
+      'getent hosts NAME: 按系统解析顺序解析主机名',
+      'getent ahosts NAME: 返回解析到的全部地址',
+      'getent services PORT: 按端口查服务名',
+      'getent networks / protocols: 查询网络与服务协议表',
+      'getent shadow: 查询密码影子文件条目（需 root）',
+      '优势: 走 NSS，能反映 LDAP/SSSD/NIS 等外部目录的用户，而不是只看本地 /etc/passwd'
+    ].join('\n'),
+    // __OPTS_END__
+  };
+
   function normalize(text) {
     return String(text || '').toLowerCase();
   }
@@ -998,7 +2295,8 @@
     var q = normalize(query);
     var hay = normalize(
       item.cmd + ' ' + item.title + ' ' + item.cat + ' ' + item.desc + ' ' +
-      (item.usage || '') + ' ' + (item.example || '') + ' ' + (item.tags || []).join(' ')
+      (item.usage || '') + ' ' + (item.example || '') + ' ' +
+      (OPTS[item.cmd] || '') + ' ' + (item.tags || []).join(' ')
     );
     return hay.indexOf(q) >= 0;
   }
@@ -1149,12 +2447,46 @@
       if (item.usage) {
         detail.appendChild(sectionBlock('用法', item.usage));
       }
+      if (OPTS[item.cmd]) {
+        detail.appendChild(optionBlock(OPTS[item.cmd]));
+      }
       if (item.example) {
         detail.appendChild(sectionBlock('示例', item.example));
       }
 
       card.appendChild(detail);
       return card;
+    }
+
+    function optionBlock(text) {
+      var wrap = ui.el('div', 'cmdref-block');
+      var head = ui.el('div', 'cmdref-block-head');
+      head.appendChild(ui.el('span', 'cmdref-block-label', '常用选项'));
+      head.appendChild(ui.miniButton('', {
+        icon: 'i-copy',
+        title: '复制常用选项',
+        onClick: function () {
+          ui.copyText(text).then(function (ok) {
+            ui.toast(ok ? '已复制' : '复制失败');
+          });
+        }
+      }));
+      wrap.appendChild(head);
+
+      var list = ui.el('dl', 'cmdref-opts');
+      text.split('\n').forEach(function (line) {
+        var sep = line.indexOf(': ');
+        if (sep < 0) {
+          list.appendChild(ui.el('dd', 'cmdref-opt-note', line));
+          return;
+        }
+        var row = ui.el('div', 'cmdref-opt-row');
+        row.appendChild(ui.el('dt', 'cmdref-opt-term', line.slice(0, sep)));
+        row.appendChild(ui.el('dd', 'cmdref-opt-def', line.slice(sep + 2)));
+        list.appendChild(row);
+      });
+      wrap.appendChild(list);
+      return wrap;
     }
 
     function sectionBlock(label, text) {
