@@ -786,6 +786,23 @@
 
       var left = ui.el('div', 'cmdref-card-main');
       var cmd = ui.el('code', 'cmdref-cmd', item.cmd);
+      cmd.title = '点击复制命令';
+      cmd.setAttribute('role', 'button');
+      cmd.tabIndex = 0;
+      var copyCmd = function (e) {
+        if (e) e.stopPropagation();
+        ui.copyText(item.cmd).then(function (ok) {
+          ui.toast(ok ? '命令已复制' : '复制失败');
+          if (ok) {
+            cmd.classList.add('is-copied');
+            setTimeout(function(){ cmd.classList.remove('is-copied'); }, 1200);
+          }
+        });
+      };
+      cmd.addEventListener('click', copyCmd);
+      cmd.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyCmd(e); }
+      });
       var meta = ui.el('span', 'cmdref-meta');
       meta.appendChild(ui.el('span', 'cmdref-cat-tag', item.cat));
       meta.appendChild(ui.el('span', 'cmdref-title', item.title));
@@ -814,32 +831,150 @@
       detail.appendChild(desc);
 
       if (item.usage) {
-        detail.appendChild(sectionBlock('用法', item.usage));
+        detail.appendChild(sectionBlock('用法', item.usage, item));
       }
       if (item.example) {
-        detail.appendChild(sectionBlock('示例', item.example));
+        detail.appendChild(sectionBlock('示例', item.example, item));
       }
 
       card.appendChild(detail);
       return card;
     }
 
-    function sectionBlock(label, text) {
-      var wrap = ui.el('div', 'cmdref-block');
+    function detectCmdLang(text, item) {
+      var cmd = ((item && item.cmd) || '').toLowerCase();
+      var src = String(text || '');
+      if (window.Syntax && window.Syntax.detect) {
+        var d = window.Syntax.detect(src);
+        if (d && d !== 'text') return d;
+      }
+      if (/^(git|docker|kubectl|helm|npm|pnpm|yarn|node|python|pip|curl|wget|ssh|scp|rsync|tar|grep|find|awk|sed|ls|cd|cat|echo|sudo|chmod|chown|ps|kill|systemctl|journalctl|apt|apt-get|dnf|yum|brew|make|go|cargo|java|mvn|gradle)/.test(cmd)) return 'shell';
+      if (/^(dir|copy|move|del|type|findstr|ipconfig|netsh|powershell|pwsh|Get-|Set-|New-|Remove-|Test-|Invoke-|Start-|Stop-)/i.test((item && item.cmd) || '')) return 'shell';
+      if (/[#]|\$\w|\b(echo|export|sudo|cd|ls|grep|awk|sed|cat|chmod|chown|mkdir|rm|cp|mv|set|docker|git)\b/.test(src)) return 'shell';
+      return 'shell';
+    }
+    function extractCmdFromLine(line) {
+      var trimmed = String(line || '').trim();
+      if (!trimmed) return null;
+      if (trimmed.charAt(0) === '#') return null;
+      var hash = trimmed.indexOf('#');
+      var cmdPart = (hash >= 0 ? trimmed.slice(0, hash) : trimmed).replace(/\s+$/, '');
+      if (!cmdPart || cmdPart.length < 2) return null;
+      // Skip descriptive/prose lines (CJK-heavy, or no command-like token)
+      if (/[\u3400-\u9FFF\uF900-\uFAFF]/.test(cmdPart)) return null;
+      if (!/^[A-Za-z0-9_./~$"'\-\\(]/.test(cmdPart)) return null;
+      return cmdPart;
+    }
+
+    function sectionBlock(label, text, item) {
+      var wrap = ui.el('div', 'cmdref-block is-terminal');
       var head = ui.el('div', 'cmdref-block-head');
-      head.appendChild(ui.el('span', 'cmdref-block-label', label));
-      head.appendChild(ui.miniButton('', {
+      var title = ui.el('div', 'cmdref-block-title');
+      var dots = ui.el('span', 'cmdref-term-dots');
+      dots.innerHTML = '<i></i><i></i><i></i>';
+      title.appendChild(dots);
+      title.appendChild(ui.el('span', 'cmdref-block-label', label));
+      head.appendChild(title);
+
+      var actions = ui.el('div', 'cmdref-block-actions');
+      var lang = detectCmdLang(text, item);
+      var langBadge = ui.el('span', 'cmdref-lang-badge', lang || 'text');
+      actions.appendChild(langBadge);
+      var copyBtn = ui.miniButton('复制', {
         icon: 'i-copy',
         title: '复制' + label,
         onClick: function () {
           ui.copyText(text).then(function (ok) {
             ui.toast(ok ? '已复制' : '复制失败');
+            if (ok) {
+              copyBtn.classList.add('cmdref-copy-feedback');
+              copyBtn.title = '已复制';
+              var labelNode = copyBtn.querySelector('span');
+              var old = labelNode ? labelNode.textContent : '';
+              if (labelNode) labelNode.textContent = '已复制';
+              setTimeout(function(){
+                copyBtn.classList.remove('cmdref-copy-feedback');
+                copyBtn.title = '复制' + label;
+                if (labelNode) labelNode.textContent = old || '复制';
+              }, 1200);
+            }
           });
         }
-      }));
+      });
+      actions.appendChild(copyBtn);
+      head.appendChild(actions);
       wrap.appendChild(head);
+
       var pre = ui.el('pre', 'cmdref-pre');
-      pre.textContent = text;
+      pre.setAttribute('data-lang', lang || 'text');
+      var lines = String(text).split(/\r?\n/);
+      if (window.Syntax && window.Syntax.highlight && lang) {
+        var highlighted = window.Syntax.highlight(lang, text);
+        var hLines = highlighted.split(/\r?\n/);
+        pre.innerHTML = '';
+        for (var i = 0; i < hLines.length; i++) {
+          var lineWrap = document.createElement('div');
+          lineWrap.className = 'cmdref-line';
+          var lineContent = document.createElement('span');
+          lineContent.className = 'cmdref-line-text';
+          lineContent.innerHTML = hLines[i] === '' ? ' ' : hLines[i];
+          lineWrap.appendChild(lineContent);
+          var rawCmd = extractCmdFromLine(lines[i] || '');
+          if (rawCmd) {
+            (function(cmdText){
+              var lbtn = document.createElement('button');
+              lbtn.type = 'button';
+              lbtn.className = 'cmdref-line-copy';
+              lbtn.title = '复制此命令';
+              lbtn.textContent = '复制';
+              lbtn.addEventListener('click', function(ev){
+                ev.preventDefault();
+                ev.stopPropagation();
+                ui.copyText(cmdText).then(function(ok){
+                  ui.toast(ok ? '已复制命令' : '复制失败');
+                  if (ok) {
+                    lbtn.classList.add('is-copied');
+                    lbtn.textContent = '已复制';
+                    setTimeout(function(){ lbtn.classList.remove('is-copied'); lbtn.textContent = '复制'; }, 1100);
+                  }
+                });
+              });
+              lineWrap.appendChild(lbtn);
+            })(rawCmd);
+          }
+          pre.appendChild(lineWrap);
+        }
+        pre.classList.add('is-highlighted');
+      } else {
+        pre.innerHTML = '';
+        for (var j = 0; j < lines.length; j++) {
+          var lw = document.createElement('div');
+          lw.className = 'cmdref-line';
+          var lc = document.createElement('span');
+          lc.className = 'cmdref-line-text';
+          lc.textContent = lines[j];
+          lw.appendChild(lc);
+          var rc = extractCmdFromLine(lines[j] || '');
+          if (rc) {
+            (function(cmdText){
+              var lb = document.createElement('button');
+              lb.type = 'button';
+              lb.className = 'cmdref-line-copy';
+              lb.title = '复制此命令';
+              lb.textContent = '复制';
+              lb.addEventListener('click', function(ev){
+                ev.preventDefault(); ev.stopPropagation();
+                ui.copyText(cmdText).then(function(ok){
+                  ui.toast(ok ? '已复制命令' : '复制失败');
+                  if (ok) { lb.classList.add('is-copied'); lb.textContent = '已复制'; setTimeout(function(){ lb.classList.remove('is-copied'); lb.textContent = '复制'; }, 1100); }
+                });
+              });
+              lw.appendChild(lb);
+            })(rc);
+          }
+          pre.appendChild(lw);
+        }
+      }
       wrap.appendChild(pre);
       return wrap;
     }

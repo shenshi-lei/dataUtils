@@ -1803,3 +1803,20 @@ textarea.text-mirror-source {
   .cmdref-detail { padding: 10px 11px 12px; }
   .cmdref-cmd { font-size: 12px; }
 }
+
+/* cmdref per-line copy (restored feature) */
+.cmdref-pre { padding: 10px 0; }
+.cmdref-line { display: flex; align-items: flex-start; gap: 10px; padding: 1px 14px 1px 16px; line-height: 1.8; min-width: 100%; box-sizing: border-box; }
+.cmdref-line:hover { background: color-mix(in srgb, var(--accent-soft) 18%, transparent); }
+.cmdref-line-text { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; }
+.cmdref-line-copy {
+  flex: none; opacity: 0; pointer-events: none; margin-left: auto;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  background: color-mix(in srgb, var(--panel-raised) 92%, transparent);
+  color: var(--muted); font-size: 10px; font-weight: 600; line-height: 1;
+  padding: 4px 8px; border-radius: 6px; cursor: pointer; transition: all .14s ease;
+}
+.cmdref-line:hover .cmdref-line-copy, .cmdref-line:focus-within .cmdref-line-copy { opacity: 1; pointer-events: auto; }
+.cmdref-line-copy:hover { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent-line) 55%, transparent); background: var(--accent-soft); }
+.cmdref-line-copy.is-copied { opacity: 1; color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success-soft) 80%, transparent); }
+@media (hover: none) { .cmdref-line-copy { opacity: .75; pointer-events: auto; } }
