@@ -78,10 +78,23 @@
     swapBtn.type = 'button';
     swapBtn.textContent = '交换';
 
+    var exampleBtn = ui.miniButton('示例', { icon: 'i-file', onClick: function(){
+      modeSelect.value = 'CBC'; formatSelect.value = 'base64'; prefixBox.input.checked = true;
+      keyEnc.value = 'utf8'; keyInput.value = '1234567890abcdef1234567890abcdef';
+      ivEnc.value = 'hex'; ivInput.value = '00112233445566778899aabbccddeeff';
+      plainArea.value = 'Hello, AES! 这是一段示例明文。';
+      cipherArea.value = ''; plainArea.classList.remove('is-invalid'); showError(''); syncMode(); updateKeyBadge(); updateStats();
+    }});
+    var clearBtn = ui.miniButton('清空', { icon: 'i-trash', danger: true, onClick: function(){
+      plainArea.value = ''; cipherArea.value = ''; showError(''); plainArea.classList.remove('is-invalid'); updateStats(); plainArea.focus();
+    }});
+
     actions1.appendChild(searchBtn);
+    actions1.appendChild(exampleBtn);
     actions1.appendChild(encryptBtn);
     actions1.appendChild(decryptBtn);
     actions1.appendChild(swapBtn);
+    actions1.appendChild(clearBtn);
     bar1.appendChild(actions1);
     root.appendChild(bar1);
 
@@ -172,6 +185,7 @@
 
     cols.appendChild(plainCol);
     cols.appendChild(cipherCol);
+    var cryptoNote=ui.el('div','t-note'); cryptoNote.appendChild(ui.icon('i-lock')); cryptoNote.appendChild(ui.el('span','','AES 加解密在浏览器本地完成，密钥和数据不会上传。')); root.appendChild(cryptoNote);
     root.appendChild(cols);
 
     var notes = ui.el('div', 't-note');

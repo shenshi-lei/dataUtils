@@ -264,7 +264,8 @@
       }
     });
 
-    inputCol.appendChild(ui.colHead('输入', { badge: '0 行', actions: [pasteBtn, clearBtn] }));
+    var downloadSqlBtn = ui.miniButton('下载', { icon: 'i-download', onClick: function () { var text = outputArea.value || inputArea.value || ''; var blob = new Blob([text], { type: 'text/plain;charset=utf-8' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'query.sql'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 0); } });
+    inputCol.appendChild(ui.colHead('输入', { badge: '0 行', actions: [pasteBtn, clearBtn, downloadSqlBtn] }));
     var inputBadge = inputCol.querySelector('.badge');
     var inputBody = ui.el('div', 't-col-body');
     inputBody.appendChild(inputArea);
@@ -300,6 +301,7 @@
 
     cols.appendChild(inputCol);
     cols.appendChild(outputCol);
+    var sNote=ui.el('div','t-note'); sNote.appendChild(ui.icon('i-lock')); sNote.appendChild(ui.el('span','','SQL 格式化、压缩与语法检查在本地完成；结果请结合目标数据库方言复核。')); root.appendChild(sNote);
     root.appendChild(cols);
 
     /* ---------------- 语法检查面板 ---------------- */

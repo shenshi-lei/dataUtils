@@ -291,10 +291,10 @@ html[data-theme="dark"] .seg-btn.is-active {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  padding-bottom: 1px;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
 }
-
-.panel-head > .panel-actions::-webkit-scrollbar { height: 0; }
+.panel-head > .panel-actions::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 .t-toolbar > .t-options { flex: 1 1 auto; }
 .t-toolbar > .t-actions { flex: 0 1 auto; }
@@ -613,9 +613,9 @@ mark.app-hit.is-current {
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-
-.np-tabs::-webkit-scrollbar { height: 0; }
+.np-tabs::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 .np-tab {
   display: inline-flex;
@@ -1633,7 +1633,7 @@ textarea.text-mirror-source {
   cursor: pointer;
 }
 
-.cmdref-card-head:hover {
+.cmdref-card:not(.is-open):not(.is-fullscreen) .cmdref-card-head:hover {
   background: var(--panel-soft);
 }
 
@@ -1693,7 +1693,7 @@ textarea.text-mirror-source {
   font-weight: 500;
 }
 
-.cmdref-card-head:hover .cmdref-toggle {
+.cmdref-card:not(.is-open):not(.is-fullscreen) .cmdref-card-head:hover .cmdref-toggle {
   color: var(--accent-ink);
 }
 
@@ -1820,3 +1820,72 @@ textarea.text-mirror-source {
 .cmdref-line-copy:hover { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent-line) 55%, transparent); background: var(--accent-soft); }
 .cmdref-line-copy.is-copied { opacity: 1; color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success-soft) 80%, transparent); }
 @media (hover: none) { .cmdref-line-copy { opacity: .75; pointer-events: auto; } }
+
+/* ---------- 文本对比 (Diff) ---------- */
+
+.diff-view {
+  min-height: 120px;
+  overflow: auto;
+}
+
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.diff-row td {
+  padding: 1px 8px;
+  vertical-align: top;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+.diff-ln {
+  width: 44px;
+  min-width: 44px;
+  text-align: right;
+  color: var(--faint);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--panel-soft) 55%, transparent);
+}
+
+.diff-sign {
+  width: 20px;
+  min-width: 20px;
+  text-align: center;
+  font-weight: 700;
+  user-select: none;
+}
+
+.diff-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+
+.diff-row.is-add td { background: color-mix(in srgb, var(--success) 10%, transparent); }
+.diff-row.is-add .diff-sign, .diff-row.is-add .diff-text { color: var(--success); }
+.diff-row.is-del td { background: color-mix(in srgb, var(--danger) 9%, transparent); }
+.diff-row.is-del .diff-sign, .diff-row.is-del .diff-text { color: var(--danger); }
+.diff-row.is-eq .diff-text { color: var(--text-soft); }
+/* ---------- Markdown 预览 ---------- */
+.md-preview { padding: 14px; overflow: auto; line-height: 1.75; color: var(--text); }
+.md-preview h1,.md-preview h2,.md-preview h3,.md-preview h4,.md-preview h5,.md-preview h6 { margin: 1em 0 .5em; line-height: 1.35; color: var(--text); }
+.md-preview h1 { font-size: 1.5em; } .md-preview h2 { font-size: 1.3em; } .md-preview h3 { font-size: 1.15em; }
+.md-preview p,.md-preview ul,.md-preview ol,.md-preview blockquote,.md-preview pre,.md-preview hr { margin: .7em 0; }
+.md-preview ul,.md-preview ol { padding-left: 1.5em; }
+.md-preview code { font-family: var(--font-mono); font-size: .92em; background: var(--syn-com-bg); padding: .1em .35em; border-radius: 4px; }
+.md-preview pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; overflow: auto; }
+.md-preview pre code { background: transparent; padding: 0; }
+.md-preview blockquote { margin-left: 0; padding: .2em 0 .2em 12px; border-left: 3px solid var(--accent-line); color: var(--text-soft); }
+.md-preview hr { border: 0; border-top: 1px solid var(--border); }
+.md-preview a { color: var(--accent-ink); text-decoration: underline; }
+
+/* ---------- CSV 表格 ---------- */
+.csv-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--font-mono); }
+.csv-table th,.csv-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.csv-table th { position: sticky; top: 0; background: var(--panel-soft); font-weight: 700; color: var(--text); z-index: 1; }
+.csv-table tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }

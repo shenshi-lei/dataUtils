@@ -43,6 +43,8 @@
     var clearBtn = ui.miniButton('清空', { icon: 'i-trash', danger: true });
 
     actions.appendChild(searchBtn);
+    actions.appendChild(ui.miniButton('复制 Header', { icon: 'i-copy', onClick: function(){ ui.copyText(headView.getValue()).then(function(ok){ ui.toast(ok?'已复制':'无内容可复制'); }); } }));
+    actions.appendChild(ui.miniButton('复制 Payload', { icon: 'i-copy', onClick: function(){ ui.copyText(payloadView.getValue()).then(function(ok){ ui.toast(ok?'已复制':'无内容可复制'); }); } }));
     actions.appendChild(sampleBtn);
     actions.appendChild(clearBtn);
     toolbar.appendChild(actions);
@@ -53,6 +55,7 @@
     /* 输入 */
     var inputCol = ui.el('section', 't-col');
     var inputArea = ui.textarea('粘贴 JWT，例如 eyJhbGciOi…（可带 Bearer 前缀）', { label: 'JWT 内容' });
+    inputArea.setAttribute('aria-label','JWT 内容');
     inputArea.classList.add('is-mono-big');
     inputCol.appendChild(ui.colHead('Token', {
       actions: [ui.copyButton(function () { return inputArea.value; }, '复制')]
@@ -108,6 +111,7 @@
 
     cols.appendChild(inputCol);
     cols.appendChild(outputCol);
+    var jwtNote=ui.el('div','t-note'); jwtNote.appendChild(ui.icon('i-lock')); jwtNote.appendChild(ui.el('span','','JWT 解析在本地完成；签名校验需提供密钥/公钥，Token 不会上传。')); root.appendChild(jwtNote);
     root.appendChild(cols);
 
     /* ---------------- 查找 ---------------- */

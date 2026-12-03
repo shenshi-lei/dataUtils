@@ -13,6 +13,7 @@
   var MD5 = window.MD5;
 
   var ALGORITHMS = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
+  var FILE_MAX_WARN = 100 * 1024 * 1024;
 
   function hexOf(bytes, upper) {
     var hex = B.bytesToHex(bytes);
@@ -25,6 +26,8 @@
       hmac: false,
       hmacAlgo: 'SHA-256',
       upper: false,
+      mode: 'text',
+      file: null,
       run: 0,
       results: []
     };
@@ -33,12 +36,26 @@
     root.appendChild(ui.head({
       icon: 'i-hash',
       title: '哈希 / MD5',
-      desc: 'MD5、SHA-1、SHA-256/384/512 与 HMAC 摘要，输入内容不会离开本机。',
+      desc: '文本或文件的 MD5、SHA-1、SHA-256/384/512 与 HMAC 摘要。纯本地计算，数据不离开本机。',
       search: true
     }));
 
     var toolbar = ui.el('div', 't-toolbar');
     var options = ui.el('div', 't-options');
+
+    var modeSeg = ui.segmented([
+      { value: 'text', label: '文本' },
+      { value: 'file', label: '文件' }
+    ], {
+      value: 'text',
+      ariaLabel: '输入模式',
+      onChange: function (value) {
+        state.mode = value;
+        syncMode();
+        compute();
+      }
+    });
+    options.appendChild(modeSeg.root);
 
     var boxes = {};
     ALGORITHMS.forEach(function (name) {
@@ -81,16 +98,27 @@
         ui.copyText(text).then(function (ok) { ui.toast(ok ? '已复制全部结果' : '复制失败'); });
       }
     });
+    var exampleBtn = ui.miniButton('示例', { icon: 'i-file', onClick: function(){
+      state.mode = 'text'; modeSeg.setValue ? modeSeg.setValue('text', true) : (modeSeg.value = 'text');
+      syncMode(); inputArea.value = 'hello world'; compute();
+    }});
     var clearBtn = ui.miniButton('清空', {
       icon: 'i-trash',
       danger: true,
       onClick: function () {
-        inputArea.value = '';
+        if (state.mode === 'file') {
+          state.file = null;
+          fileInput.value = '';
+          syncFileLabel();
+        } else {
+          inputArea.value = '';
+        }
         compute();
-        inputArea.focus();
+        if (state.mode === 'text') inputArea.focus();
       }
     });
     actions.appendChild(searchBtn);
+    actions.appendChild(exampleBtn);
     actions.appendChild(copyAllBtn);
     actions.appendChild(clearBtn);
     toolbar.appendChild(actions);
@@ -123,7 +151,7 @@
     hmacOptions.appendChild(keyField);
     hmacBar.appendChild(hmacOptions);
 
-    var hmacHint = ui.note('HMAC 使用 UTF-8 字节作为密钥；MD5 不支持 HMAC。', null, 'i-alert');
+    var hmacHint = ui.note('HMAC 使用 UTF-8 字节作为密钥；MD5 不支持 HMAC。文件模式同样支持 HMAC。', null, 'i-alert');
     hmacBar.appendChild(hmacHint);
     hmacBar.hidden = true;
     root.appendChild(hmacBar);
@@ -151,9 +179,39 @@
         }, function () { ui.toast('读取剪贴板失败'); });
       }
     });
-    inputCol.appendChild(ui.colHead('输入', { actions: [pasteBtn] }));
+    var filePickBtn = ui.miniButton('选择文件', {
+      icon: 'i-file',
+      onClick: function () { fileInput.click(); }
+    });
+    filePickBtn.style.display = 'none';
+    inputCol.appendChild(ui.colHead('输入', { actions: [filePickBtn, pasteBtn] }));
     var inputBody = ui.el('div', 't-col-body');
+
+    var fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.hidden = true;
+    fileInput.setAttribute('aria-hidden', 'true');
+
+    var fileDrop = ui.el('div', 't-note');
+    fileDrop.style.cursor = 'pointer';
+    fileDrop.style.minHeight = '120px';
+    fileDrop.style.flexDirection = 'column';
+    fileDrop.style.justifyContent = 'center';
+    fileDrop.style.textAlign = 'center';
+    fileDrop.style.gap = '6px';
+    fileDrop.tabIndex = 0;
+    fileDrop.setAttribute('role', 'button');
+    fileDrop.setAttribute('aria-label', '选择文件计算哈希');
+    var fileLabel = ui.el('span', '', '点击选择文件，或将文件拖拽到此处');
+    var fileHint = ui.el('span', 't-hint', '文件在本地读取并计算摘要，不会上传');
+    fileDrop.appendChild(ui.icon('i-file'));
+    fileDrop.appendChild(fileLabel);
+    fileDrop.appendChild(fileHint);
+    fileDrop.hidden = true;
+
     inputBody.appendChild(inputArea);
+    inputBody.appendChild(fileInput);
+    inputBody.appendChild(fileDrop);
     var inputStats = ui.el('div', 't-stats');
     inputBody.appendChild(inputStats);
     inputCol.appendChild(inputBody);
@@ -200,54 +258,98 @@
       return ALGORITHMS.filter(function (name) { return state.selected[name]; });
     }
 
+    function syncFileLabel() {
+      fileLabel.textContent = state.file ? (state.file.name + ' (' + ui.formatBytes(state.file.size) + ')') : '点击选择文件，或将文件拖拽到此处';
+      fileHint.textContent = state.file
+        ? (state.file.size > FILE_MAX_WARN ? '大文件：将在浏览器内存中读取后计算，请耐心等待' : '文件在本地读取并计算摘要，不会上传')
+        : '文件在本地读取并计算摘要，不会上传';
+    }
+
+    function syncMode() {
+      var isFile = state.mode === 'file';
+      inputArea.hidden = isFile;
+      pasteBtn.style.display = isFile ? 'none' : '';
+      filePickBtn.style.display = isFile ? '' : 'none';
+      fileDrop.hidden = !isFile;
+      syncFileLabel();
+    }
+
+    function readFileBytes(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          try { resolve(new Uint8Array(reader.result)); }
+          catch (e) { reject(e); }
+        };
+        reader.onerror = function () { reject(reader.error || new Error('读取文件失败')); };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
     function compute() {
       var runId = ++state.run;
-      var text = inputArea.value;
-      var bytes = B.utf8Encode(text);
-
-      inputStats.textContent = '';
-      inputStats.appendChild(ui.el('span', 't-stat', '字符 ' + text.length + ' · 字节 ' + bytes.length));
-
       errorText.textContent = '';
 
-      var jobs = selectedList().map(function (name) {
-        if (name === 'MD5') {
-          var digest = MD5.digestBytes(bytes);
-          return Promise.resolve({
-            label: 'MD5',
-            hex: hexOf(digest, state.upper),
-            base64: B.bytesToBase64(digest),
-            bytes: digest.length
-          });
+      var sourcePromise;
+      if (state.mode === 'file') {
+        if (!state.file) {
+          inputStats.textContent = '';
+          state.results = [];
+          rowsBox.textContent = '';
+          rowsBox.appendChild(ui.empty('请选择文件后计算哈希', 'i-file'));
+          return;
         }
-
-        return Kit.digest(name, bytes).then(function (digest) {
-          return {
-            label: name,
-            hex: hexOf(digest, state.upper),
-            base64: B.bytesToBase64(digest),
-            bytes: digest.length
-          };
-        });
-      });
-
-      if (state.hmac) {
-        jobs.push(
-          Kit.hmac(state.hmacAlgo, B.utf8Encode(keyInput.value), bytes).then(function (mac) {
-            return {
-              label: 'HMAC-' + state.hmacAlgo,
-              hex: hexOf(mac, state.upper),
-              base64: B.bytesToBase64(mac),
-              bytes: mac.length
-            };
-          })
-        );
+        inputStats.textContent = '';
+        inputStats.appendChild(ui.el('span', 't-stat', '文件 ' + state.file.name + ' · ' + ui.formatBytes(state.file.size)));
+        sourcePromise = readFileBytes(state.file);
+      } else {
+        var text = inputArea.value;
+        var bytes = B.utf8Encode(text);
+        inputStats.textContent = '';
+        inputStats.appendChild(ui.el('span', 't-stat', '字符 ' + text.length + ' · 字节 ' + bytes.length));
+        sourcePromise = Promise.resolve(bytes);
       }
 
-      Promise.all(jobs).then(function (list) {
+      sourcePromise.then(function (bytes) {
         if (runId !== state.run) return;
-        state.results = list;
-        render(list);
+        var jobs = selectedList().map(function (name) {
+          if (name === 'MD5') {
+            var digest = MD5.digestBytes(bytes);
+            return Promise.resolve({
+              label: 'MD5',
+              hex: hexOf(digest, state.upper),
+              base64: B.bytesToBase64(digest),
+              bytes: digest.length
+            });
+          }
+          return Kit.digest(name, bytes).then(function (digest) {
+            return {
+              label: name,
+              hex: hexOf(digest, state.upper),
+              base64: B.bytesToBase64(digest),
+              bytes: digest.length
+            };
+          });
+        });
+
+        if (state.hmac) {
+          jobs.push(
+            Kit.hmac(state.hmacAlgo, B.utf8Encode(keyInput.value), bytes).then(function (mac) {
+              return {
+                label: 'HMAC-' + state.hmacAlgo,
+                hex: hexOf(mac, state.upper),
+                base64: B.bytesToBase64(mac),
+                bytes: mac.length
+              };
+            })
+          );
+        }
+
+        return Promise.all(jobs).then(function (list) {
+          if (runId !== state.run) return;
+          state.results = list;
+          render(list);
+        });
       }).catch(function (error) {
         if (runId !== state.run) return;
         state.results = [];
@@ -308,6 +410,26 @@
     }, 200));
     inputArea.addEventListener('input', ui.debounce(compute, 180));
 
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      state.file = file;
+      syncFileLabel();
+      compute();
+    });
+    fileDrop.addEventListener('click', function () { fileInput.click(); });
+    fileDrop.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    });
+    fileDrop.addEventListener('dragover', function (e) { e.preventDefault(); fileDrop.style.borderColor = 'var(--accent)'; });
+    fileDrop.addEventListener('dragleave', function () { fileDrop.style.borderColor = ''; });
+    fileDrop.addEventListener('drop', function (e) {
+      e.preventDefault();
+      fileDrop.style.borderColor = '';
+      var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) { state.file = file; syncFileLabel(); compute(); }
+    });
+
     /* 首屏可用性提示 */
     if (!Kit.available()) {
       unavailable.hidden = false;
@@ -321,6 +443,7 @@
     }
 
     inputArea.value = 'hello world';
+    syncMode();
     syncHmac();
     compute();
 

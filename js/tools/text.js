@@ -19,7 +19,7 @@
     root.appendChild(ui.head({
       icon: 'i-type',
       title: '进制与文本',
-      desc: '任意进制大整数互转（BigInt 保精度），以及大小写、命名风格与行级文本整理。',
+      desc: '任意进制大整数互转（BigInt 保精度），以及大小写、命名风格与行级文本整理。纯本地处理。',
       search: true
     }));
 
@@ -72,6 +72,10 @@
       title: '在转换结果中查找 (Ctrl+F)',
       onClick: function () { TB.find(); }
     });
+    var numberExample = ui.miniButton('示例', {
+      icon: 'i-file',
+      onClick: function () { numberInput.value = '9007199254740993'; baseSelect.value = '10'; convertNumber(); }
+    });
     var clearNumber = ui.miniButton('清空', {
       icon: 'i-trash',
       danger: true,
@@ -79,9 +83,11 @@
         numberInput.value = '';
         numberRows.textContent = '';
         numberError.textContent = '';
+        numberMeta.textContent = '';
       }
     });
     numberActions.appendChild(numberSearch);
+    numberActions.appendChild(numberExample);
     numberActions.appendChild(clearNumber);
     numberToolbar.appendChild(numberActions);
     numberPanel.appendChild(numberToolbar);
@@ -102,6 +108,8 @@
     numberResultBody.appendChild(numberError);
     var numberRows = ui.el('div', 't-rows');
     numberResultBody.appendChild(numberRows);
+    var numberMeta = ui.el('div', 't-stats');
+    numberResultBody.appendChild(numberMeta);
     numberResultCol.appendChild(numberResultBody);
 
     numberCols.appendChild(numberHintCol);
@@ -174,6 +182,14 @@
       title: '在输入 / 输出中查找替换 (Ctrl+F)',
       onClick: function () { TB.find(); }
     }));
+    textActions.appendChild(ui.miniButton('示例', {
+      icon: 'i-file',
+      onClick: function () { textInput.value = 'helloWorld\nfoo_bar\nkebab-case\nTitle Case'; textOutput.value = textInput.value; updateTextStats(); }
+    }));
+    textActions.appendChild(ui.miniButton('清空', {
+      icon: 'i-trash', danger: true,
+      onClick: function () { textInput.value = ''; textOutput.value = ''; updateTextStats(); textInput.focus(); }
+    }));
     textActions.appendChild(ui.miniButton('还原', {
       icon: 'i-undo',
       onClick: function () {
@@ -215,6 +231,7 @@
     textCols.appendChild(textInputCol);
     textCols.appendChild(textOutputCol);
     textPanel.appendChild(textCols);
+    var textNote=ui.el('div','t-note'); textNote.appendChild(ui.icon('i-lock')); textNote.appendChild(ui.el('span','','文本处理和进制转换在本地完成，不上传内容。')); root.appendChild(textNote);
     root.appendChild(textPanel);
 
     /* ---------------- 查找 ---------------- */
@@ -239,9 +256,13 @@
     function renderNumber() {
       numberError.textContent = '';
       numberRows.textContent = '';
+      numberMeta.textContent = '';
 
       var source = numberInput.value.trim();
-      if (!source) return;
+      if (!source) {
+        numberMeta.appendChild(ui.el('span', 't-stat', '输入数字后显示 2/8/10/16/36 进制结果'));
+        return;
+      }
 
       var converted;
 
@@ -271,6 +292,8 @@
 
         numberRows.appendChild(row);
       });
+      numberMeta.appendChild(ui.el('span', 't-stat', '源进制: ' + (converted.sourceBase || baseSelect.value)));
+      numberMeta.appendChild(ui.el('span', 't-stat', '位数: ' + String(converted.decimal || '').replace('-', '').length));
     }
 
     baseSelect.addEventListener('change', renderNumber);

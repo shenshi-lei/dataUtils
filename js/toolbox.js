@@ -472,6 +472,7 @@
         current = item.value;
         sync();
         if (typeof options.onChange === 'function') options.onChange(item.value);
+        try { box.dispatchEvent(new CustomEvent('change', { detail: { value: item.value } })); } catch (e) { /* ignore */ }
       });
 
       buttons.push(btn);
@@ -488,17 +489,21 @@
 
     var api = {
       node: box,
+      root: box,
       buttons: buttons,
       get value() { return current; },
       set value(next) {
         current = next;
         sync();
       },
+      valueOf: function () { return current; },
+      getValue: function () { return current; },
       set: function (next, silent) {
         current = next;
         sync();
         if (!silent && typeof options.onChange === 'function') options.onChange(next);
       },
+      setValue: function (next, silent) { return api.set(next, silent); },
       disable: function (value, disabled) {
         buttons.forEach(function (btn) {
           if (btn.getAttribute('data-value') === value) btn.disabled = !!disabled;
@@ -711,6 +716,32 @@
     injectHistoryButtons(tool, section);
   }
 
+  function resetViewScroll() {
+    var reset = function () {
+      try { root.scrollTo({ top: 0, left: 0, behavior: 'auto' }); } catch (err) { /* ignore */ }
+      try {
+        var se = document.scrollingElement;
+        if (se) { se.scrollTop = 0; se.scrollLeft = 0; }
+      } catch (err2) { /* ignore */ }
+      if (document.documentElement) { document.documentElement.scrollTop = 0; document.documentElement.scrollLeft = 0; }
+      if (document.body) { document.body.scrollTop = 0; document.body.scrollLeft = 0; }
+
+      var all = document.getElementsByTagName('*');
+      for (var i = 0; i < all.length; i++) {
+        var node = all[i];
+        if (node.closest && node.closest('.sidebar')) continue;
+        if (node.scrollTop) node.scrollTop = 0;
+        if (node.scrollLeft) node.scrollLeft = 0;
+      }
+    };
+
+    reset();
+    root.requestAnimationFrame(reset);
+    setTimeout(reset, 60);
+    setTimeout(reset, 180);
+    setTimeout(reset, 400);
+  }
+
   function activate(id, options) {
     options = options || {};
     var target = tools[id] ? id : DEFAULT_VIEW;
@@ -735,7 +766,13 @@
     active = target;
 
     var view = ensureView(tool);
-    if (view) view.hidden = false;
+    if (previous !== target) resetViewScroll();
+    if (view) {
+      view.scrollTop = 0;
+      view.hidden = false;
+      view.scrollTop = 0;
+    }
+    if (previous !== target) resetViewScroll();
 
     if (tool.show) {
       try {
@@ -745,9 +782,16 @@
       }
     }
 
+    if (previous !== target) {
+      resetViewScroll();
+      root.requestAnimationFrame(function () { resetViewScroll(); });
+      setTimeout(function () { resetViewScroll(); }, 120);
+    }
+
     if (tool.__historyButtons && tool.__historyButtons.sync) tool.__historyButtons.sync();
 
-    updateNav();    updateChrome(tool);
+    updateNav();
+    updateChrome(tool);
     syncHistoryButtons();
 
     if (previous !== target || options.force) {
@@ -791,6 +835,52 @@
     });
   }
 
+  var navQuery = '';
+
+  function toolMatchesQuery(tool, query) {
+    if (!query) return true;
+    var q = query.toLowerCase();
+    var haystack = [
+      tool.title || '',
+      tool.desc || '',
+      tool.group || '',
+      (tool.keywords || []).join(' ')
+    ].join(' ').toLowerCase();
+    return haystack.indexOf(q) !== -1;
+  }
+
+  function filterNav(query) {
+    navQuery = String(query || '').trim();
+    if (!dom.nav) return;
+
+    var input = dom.navSearchInput;
+    if (input && input.value !== navQuery) input.value = navQuery;
+    if (dom.navSearchClear) dom.navSearchClear.hidden = !navQuery;
+
+    var items = dom.nav.querySelectorAll('.nav-item');
+    var anyVisible = false;
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var id = item.getAttribute('data-tool');
+      var tool = tools[id];
+      var show = !!(tool && toolMatchesQuery(tool, navQuery));
+      item.hidden = !show;
+      if (show) anyVisible = true;
+    }
+
+    var groupsEls = dom.nav.querySelectorAll('.nav-group');
+    for (var g = 0; g < groupsEls.length; g++) {
+      var groupEl = groupsEls[g];
+      var visibleItems = groupEl.querySelectorAll('.nav-item:not([hidden])');
+      groupEl.hidden = visibleItems.length === 0;
+    }
+
+    if (dom.navEmpty) {
+      dom.navEmpty.hidden = anyVisible;
+      dom.navEmpty.textContent = navQuery ? '没有匹配的工具' : '';
+    }
+  }
+
   function renderNav() {
     var nav = el('nav', 'nav');
     nav.setAttribute('aria-label', '工具列表');
@@ -816,7 +906,59 @@
     });
 
     dom.nav.textContent = '';
-    dom.nav.appendChild(nav);
+
+    var searchWrap = el('label', 'nav-search');
+    searchWrap.setAttribute('for', 'toolNavSearch');
+    searchWrap.title = '搜索导航';
+    searchWrap.appendChild(icon('i-search', 'nav-search-icon'));
+
+    var searchInput = el('input', 'nav-search-input');
+    searchInput.type = 'search';
+    searchInput.id = 'toolNavSearch';
+    searchInput.placeholder = '搜索导航';
+    searchInput.autocomplete = 'off';
+    searchInput.spellcheck = false;
+    searchInput.setAttribute('aria-label', '搜索导航');
+    searchWrap.appendChild(searchInput);
+
+    var clearBtn = el('button', 'nav-search-clear');
+    clearBtn.type = 'button';
+    clearBtn.title = '清除搜索';
+    clearBtn.setAttribute('aria-label', '清除搜索');
+    clearBtn.hidden = true;
+    clearBtn.appendChild(icon('i-close'));
+    searchWrap.appendChild(clearBtn);
+
+    var empty = el('p', 'nav-empty');
+    empty.hidden = true;
+    empty.setAttribute('aria-live', 'polite');
+
+    var scroll = el('div', 'sidebar-scroll');
+    scroll.appendChild(nav);
+    scroll.appendChild(empty);
+    dom.nav.appendChild(searchWrap);
+    dom.nav.appendChild(scroll);
+
+    dom.navSearchInput = searchInput;
+    dom.navSearchClear = clearBtn;
+    dom.navEmpty = empty;
+
+    searchInput.addEventListener('input', function (e) {
+      filterNav(e.target.value);
+    });
+    searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && searchInput.value) {
+        e.preventDefault();
+        filterNav('');
+        searchInput.focus();
+      }
+    });
+    clearBtn.addEventListener('click', function () {
+      filterNav('');
+      searchInput.focus();
+    });
+
+    filterNav(navQuery);
   }
 
   function onNavClick(event) {
@@ -937,6 +1079,7 @@
 
     dom.nav = byId('toolNav');
     dom.host = byId('viewHost');
+    dom.content = byId('content');
     dom.footerHints = byId('footerHints');
     dom.subtitle = byId('brandSubtitle');
     dom.undoBtn = byId('undoAllBtn');

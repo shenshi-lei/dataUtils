@@ -283,7 +283,7 @@
 
     var root = ui.el('section', 't-page');
     root.appendChild(ui.head({
-      icon: 'i-code',
+      icon: 'i-docker',
       title: 'Docker 命令速查',
       desc: '常用 Docker / Docker Compose 命令参考：支持按关键词搜索，查看命令含义、用法与示例。',
       search: true
@@ -292,14 +292,20 @@
     var toolbar = ui.el('div', 't-toolbar');
     var options = ui.el('div', 't-options');
 
-    var searchInput = ui.el('input', 't-input cmdref-search');
+    var searchWrap = ui.el('div', 'cmdref-search');
+    var searchIcon = ui.icon('i-search','cmdref-search-icon');
+    var searchInput = ui.el('input', 't-input cmdref-search-input');
     searchInput.type = 'search';
     searchInput.placeholder = '搜索命令、用途或关键词，如 run / compose / volume…';
     searchInput.setAttribute('aria-label', '搜索 Docker 命令');
     searchInput.autocomplete = 'off';
     searchInput.spellcheck = false;
-
-    options.appendChild(ui.field('搜索', searchInput));
+    var searchKbd = ui.el('kbd', 'cmdref-search-kbd', 'Ctrl F');
+    searchWrap.appendChild(searchIcon);
+    searchWrap.appendChild(searchInput);
+    searchWrap.appendChild(searchKbd);
+    options.appendChild(searchWrap);
+    options.classList.add('cmdref-options');
     toolbar.appendChild(options);
 
     var actions = ui.el('div', 't-actions');
@@ -313,6 +319,7 @@
         state.cat = '全部';
         searchInput.value = '';
         syncCats();
+        resetCmdBodyScroll();
         render();
         searchInput.focus();
       }
@@ -321,6 +328,7 @@
     actions.appendChild(clearBtn);
     toolbar.appendChild(actions);
     root.appendChild(toolbar);
+    var dNote=ui.el('div','t-note'); dNote.appendChild(ui.icon('i-lock')); dNote.appendChild(ui.el('span','','命令和配置在本地生成，请在目标环境确认后再执行。')); root.appendChild(dNote);
 
     var catBar = ui.el('div', 'cmdref-cats');
     catBar.setAttribute('role', 'group');
@@ -335,6 +343,7 @@
       btn.addEventListener('click', function () {
         state.cat = cat;
         syncCats();
+        resetCmdBodyScroll();
         render();
       });
       catButtons.push(btn);
@@ -348,6 +357,9 @@
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+    }
+    function resetCmdBodyScroll() {
+      if (body) { body.scrollTop = 0; }
     }
 
     var body = ui.el('div', 't-scroll cmdref-body');
@@ -414,10 +426,99 @@
       left.appendChild(meta);
       headBtn.appendChild(left);
 
+      var actions = ui.el('span', 'cmdref-card-actions');
+      var expandBtn = ui.el('button', 'cmdref-expand-btn');
+      expandBtn.type = 'button';
+      expandBtn.title = '全屏查看该命令';
+      expandBtn.setAttribute('aria-label', '全屏查看该命令');
+      expandBtn.appendChild(ui.icon('i-maximize'));
+      var fsPlaceholder = null;
+      function setFsRect(rect) {
+        card.style.setProperty('--cmdref-fs-top', rect.top + 'px');
+        card.style.setProperty('--cmdref-fs-left', rect.left + 'px');
+        card.style.setProperty('--cmdref-fs-width', rect.width + 'px');
+        card.style.setProperty('--cmdref-fs-height', rect.height + 'px');
+        card.style.setProperty('--cmdref-fs-right', (rect.left + rect.width) + 'px');
+        card.style.setProperty('--cmdref-fs-bottom', (rect.top + rect.height) + 'px');
+      }
+      function restoreFromFullscreen() {
+        if (fsPlaceholder && fsPlaceholder.parentNode) {
+          fsPlaceholder.parentNode.insertBefore(card, fsPlaceholder);
+          fsPlaceholder.parentNode.removeChild(fsPlaceholder);
+        }
+        fsPlaceholder = null;
+        card._cmdrefFsPlaceholder = null;
+        card.classList.remove('is-fullscreen', 'is-closing');
+        card.style.removeProperty('--cmdref-fs-top');
+        card.style.removeProperty('--cmdref-fs-left');
+        card.style.removeProperty('--cmdref-fs-width');
+        card.style.removeProperty('--cmdref-fs-height');
+        card.style.removeProperty('--cmdref-fs-right');
+        card.style.removeProperty('--cmdref-fs-bottom');
+        if (!document.querySelector('.cmdref-card.is-fullscreen')) document.body.classList.remove('cmdref-fs-active');
+      }
+      function closeFullscreen() {
+        if (!card.classList.contains('is-fullscreen')) return;
+        if (fsPlaceholder) setFsRect(fsPlaceholder.getBoundingClientRect());
+        card.classList.add('is-closing');
+        expandBtn.title = '全屏查看该命令';
+        expandBtn.setAttribute('aria-label', '全屏查看该命令');
+        expandBtn.textContent = '';
+        expandBtn.appendChild(ui.icon('i-maximize'));
+        setTimeout(function () {
+          restoreFromFullscreen();
+        }, 380);
+      }
+      expandBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = !card.classList.contains('is-fullscreen');
+        var others = document.querySelectorAll('.cmdref-card.is-fullscreen');
+        others.forEach(function (c) {
+          if (c === card) return;
+          var ph = c._cmdrefFsPlaceholder;
+          if (ph && ph.parentNode) { ph.parentNode.insertBefore(c, ph); ph.parentNode.removeChild(ph); }
+          c._cmdrefFsPlaceholder = null;
+          c.classList.remove('is-fullscreen', 'is-closing');
+          document.body.classList.remove('cmdref-fs-active');
+          var btn = c.querySelector('.cmdref-expand-btn');
+          if (btn) { btn.textContent=''; btn.appendChild(ui.icon('i-maximize')); btn.title='全屏查看该命令'; btn.setAttribute('aria-label','全屏查看该命令'); }
+        });
+        if (willOpen) {
+          var rect = card.getBoundingClientRect();
+          if (!fsPlaceholder) {
+            fsPlaceholder = document.createElement('div');
+            fsPlaceholder.className = 'cmdref-fs-placeholder';
+            fsPlaceholder.style.height = rect.height + 'px';
+            fsPlaceholder.style.display = 'block';
+            card._cmdrefFsPlaceholder = fsPlaceholder;
+            card.parentNode.insertBefore(fsPlaceholder, card);
+          }
+          setFsRect(rect);
+          document.body.appendChild(card);
+          card.classList.add('is-open', 'is-fullscreen');
+          card.classList.remove('is-closing');
+          detail.hidden = false;
+          headBtn.setAttribute('aria-expanded', 'true');
+          toggle.textContent = '收起';
+          expandBtn.title = '退出全屏';
+          expandBtn.setAttribute('aria-label', '退出全屏');
+          expandBtn.textContent = '';
+          expandBtn.appendChild(ui.icon('i-minimize'));
+          document.body.classList.add('cmdref-fs-active');
+        } else {
+          closeFullscreen();
+        }
+      });
+      card.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && card.classList.contains('is-fullscreen')) { e.stopPropagation(); closeFullscreen(); }
+      });
       var toggle = ui.el('span', 'cmdref-toggle', isOpen ? '收起' : '详情');
-      headBtn.appendChild(toggle);
+      actions.appendChild(expandBtn);
+      actions.appendChild(toggle);
+      headBtn.appendChild(actions);
 
       headBtn.addEventListener('click', function () {
+        if (card.classList.contains('is-fullscreen')) return;
         var open = !state.open[item.cmd];
         state.open[item.cmd] = open;
         card.classList.toggle('is-open', open);
@@ -476,9 +577,26 @@
       head.appendChild(title);
 
       var actions = ui.el('div', 'cmdref-block-actions');
-      var lang = detectCmdLang(text, item);
-      var langBadge = ui.el('span', 'cmdref-lang-badge', lang || 'text');
-      actions.appendChild(langBadge);
+      var autoLang = detectCmdLang(text, item) || 'text';
+      var lang = autoLang;
+      var langSel = document.createElement('select');
+      langSel.className = 'cmdref-lang-select';
+      langSel.title = '切换高亮语言';
+      var langOptions = (window.Syntax && window.Syntax.LANGUAGES ? window.Syntax.LANGUAGES : [{id:'text',label:'纯文本'},{id:'shell',label:'Shell / 命令'}]);
+      var optAuto = document.createElement('option');
+      optAuto.value = autoLang;
+      optAuto.textContent = '自动 (' + (window.Syntax && window.Syntax.labelOf ? window.Syntax.labelOf(autoLang) : autoLang) + ')';
+      langSel.appendChild(optAuto);
+      for (var lo = 0; lo < langOptions.length; lo++) {
+        var loid = langOptions[lo].id;
+        if (loid === autoLang) continue;
+        var opt = document.createElement('option');
+        opt.value = loid;
+        opt.textContent = langOptions[lo].label;
+        langSel.appendChild(opt);
+      }
+      langSel.value = autoLang;
+      actions.appendChild(langSel);
       var copyBtn = ui.miniButton('复制', {
         icon: 'i-copy',
         title: '复制' + label,
@@ -505,75 +623,75 @@
       wrap.appendChild(head);
 
       var pre = ui.el('pre', 'cmdref-pre');
-      pre.setAttribute('data-lang', lang || 'text');
       var lines = String(text).split(/\r?\n/);
-      if (window.Syntax && window.Syntax.highlight && lang) {
-        var highlighted = window.Syntax.highlight(lang, text);
-        var hLines = highlighted.split(/\r?\n/);
+      function renderPre(useLang) {
+        pre.setAttribute('data-lang', useLang || 'text');
         pre.innerHTML = '';
-        for (var i = 0; i < hLines.length; i++) {
-          var lineWrap = document.createElement('div');
-          lineWrap.className = 'cmdref-line';
-          var lineContent = document.createElement('span');
-          lineContent.className = 'cmdref-line-text';
-          lineContent.innerHTML = hLines[i] === '' ? ' ' : hLines[i];
-          lineWrap.appendChild(lineContent);
-          var rawCmd = extractCmdFromLine(lines[i] || '');
-          if (rawCmd) {
-            (function(cmdText){
-              var lbtn = document.createElement('button');
-              lbtn.type = 'button';
-              lbtn.className = 'cmdref-line-copy';
-              lbtn.title = '复制此命令';
-              lbtn.textContent = '复制';
-              lbtn.addEventListener('click', function(ev){
-                ev.preventDefault();
-                ev.stopPropagation();
-                ui.copyText(cmdText).then(function(ok){
-                  ui.toast(ok ? '已复制命令' : '复制失败');
-                  if (ok) {
-                    lbtn.classList.add('is-copied');
-                    lbtn.textContent = '已复制';
-                    setTimeout(function(){ lbtn.classList.remove('is-copied'); lbtn.textContent = '复制'; }, 1100);
-                  }
+        if (window.Syntax && window.Syntax.highlight && useLang && useLang !== 'text') {
+          var highlighted = window.Syntax.highlight(useLang, text);
+          var hLines = highlighted.split(/\r?\n/);
+          for (var i = 0; i < hLines.length; i++) {
+            var lineWrap = document.createElement('div');
+            lineWrap.className = 'cmdref-line';
+            var lineContent = document.createElement('span');
+            lineContent.className = 'cmdref-line-text';
+            lineContent.innerHTML = hLines[i] === '' ? ' ' : hLines[i];
+            lineWrap.appendChild(lineContent);
+            var rawCmd = extractCmdFromLine(lines[i] || '');
+            if (rawCmd) {
+              (function(cmdText){
+                var lbtn = document.createElement('button');
+                lbtn.type = 'button';
+                lbtn.className = 'cmdref-line-copy';
+                lbtn.title = '复制此命令';
+                lbtn.textContent = '复制';
+                lbtn.addEventListener('click', function(ev){
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  ui.copyText(cmdText).then(function(ok){
+                    ui.toast(ok ? '已复制命令' : '复制失败');
+                    if (ok) { lbtn.classList.add('is-copied'); lbtn.textContent = '已复制'; setTimeout(function(){ lbtn.classList.remove('is-copied'); lbtn.textContent = '复制'; }, 1100); }
+                  });
                 });
-              });
-              lineWrap.appendChild(lbtn);
-            })(rawCmd);
+                lineWrap.appendChild(lbtn);
+              })(rawCmd);
+            }
+            pre.appendChild(lineWrap);
           }
-          pre.appendChild(lineWrap);
-        }
-        pre.classList.add('is-highlighted');
-      } else {
-        pre.innerHTML = '';
-        for (var j = 0; j < lines.length; j++) {
-          var lw = document.createElement('div');
-          lw.className = 'cmdref-line';
-          var lc = document.createElement('span');
-          lc.className = 'cmdref-line-text';
-          lc.textContent = lines[j];
-          lw.appendChild(lc);
-          var rc = extractCmdFromLine(lines[j] || '');
-          if (rc) {
-            (function(cmdText){
-              var lb = document.createElement('button');
-              lb.type = 'button';
-              lb.className = 'cmdref-line-copy';
-              lb.title = '复制此命令';
-              lb.textContent = '复制';
-              lb.addEventListener('click', function(ev){
-                ev.preventDefault(); ev.stopPropagation();
-                ui.copyText(cmdText).then(function(ok){
-                  ui.toast(ok ? '已复制命令' : '复制失败');
-                  if (ok) { lb.classList.add('is-copied'); lb.textContent = '已复制'; setTimeout(function(){ lb.classList.remove('is-copied'); lb.textContent = '复制'; }, 1100); }
+          pre.classList.add('is-highlighted');
+        } else {
+          for (var j = 0; j < lines.length; j++) {
+            var lw = document.createElement('div');
+            lw.className = 'cmdref-line';
+            var lc = document.createElement('span');
+            lc.className = 'cmdref-line-text';
+            lc.textContent = lines[j];
+            lw.appendChild(lc);
+            var rc = extractCmdFromLine(lines[j] || '');
+            if (rc) {
+              (function(cmdText){
+                var lb = document.createElement('button');
+                lb.type = 'button';
+                lb.className = 'cmdref-line-copy';
+                lb.title = '复制此命令';
+                lb.textContent = '复制';
+                lb.addEventListener('click', function(ev){
+                  ev.preventDefault(); ev.stopPropagation();
+                  ui.copyText(cmdText).then(function(ok){
+                    ui.toast(ok ? '已复制命令' : '复制失败');
+                    if (ok) { lb.classList.add('is-copied'); lb.textContent = '已复制'; setTimeout(function(){ lb.classList.remove('is-copied'); lb.textContent = '复制'; }, 1100); }
+                  });
                 });
-              });
-              lw.appendChild(lb);
-            })(rc);
+                lw.appendChild(lb);
+              })(rc);
+            }
+            pre.appendChild(lw);
           }
-          pre.appendChild(lw);
+          pre.classList.toggle('is-highlighted', !!(useLang && useLang !== 'text' && window.Syntax && window.Syntax.highlight));
         }
       }
+      renderPre(lang);
+      langSel.addEventListener('change', function () { renderPre(langSel.value); });
       wrap.appendChild(pre);
       return wrap;
     }
@@ -605,7 +723,7 @@
     group: '命令参考',
     title: 'Docker 命令',
     desc: '常用 Docker / Docker Compose 命令速查：支持搜索并查看含义、用法与示例',
-    icon: 'i-code',
+    icon: 'i-docker',
     keywords: ['docker', '容器', '镜像', 'compose', 'dockerfile', 'container', 'image'],
     shortcuts: [
       { keys: ['Ctrl', 'F'], label: '聚焦搜索' }

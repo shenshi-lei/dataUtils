@@ -904,6 +904,8 @@
     };
 
     root.appendChild(codePanel);
+    var rNote=ui.el('div','t-note'); rNote.appendChild(ui.icon('i-lock')); rNote.appendChild(ui.el('span','','正则匹配在浏览器本地运行，大文本会有长度/耗时保护。')); root.appendChild(rNote);
+    var rNote=ui.el('div','t-note'); rNote.appendChild(ui.icon('i-lock')); rNote.appendChild(ui.el('span','','正则匹配在浏览器本地运行，大文本会有长度/耗时保护。')); root.appendChild(rNote);
 
     var panels = {
       match: matchPanel,

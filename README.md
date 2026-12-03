@@ -22,6 +22,24 @@
 | Git 命令 | `#/git` | 常用 Git 命令速查：**关键词搜索**、按分类筛选，查看命令含义、用法与示例（基础/分支/合并/远程/撤销/暂存/标签/子模块/排查等） |
 | Linux 命令 | `#/linux` | 常用 Linux Shell 命令速查：**关键词搜索**、按分类筛选，查看命令含义、用法与示例；**每条命令都带「常用选项」清单（逐项说明作用）与多组实用示例**（共 140+ 条命令，含防火墙 `iptables`/`nft`/`ufw`/`firewalld`、抓包 `tcpdump`/`nmap`、包管理 `apt`/`dnf`/`pacman`、性能诊断 `vmstat`/`iostat`/`strace`、Shell 语法、容器与备份加密等） |
 | Windows 命令 | `#/windows` | 常用 Windows（CMD / PowerShell）命令速查：**关键词搜索**、按分类筛选，查看命令含义、用法与示例（含 `more`、`pushd/popd`、`sort`/`clip`、`icacls`、`route`/`Test-NetConnection`/`Resolve-DnsName`/`Get-Date` 等补充） |
+| Docker 命令 | `#/docker` | 常用 Docker / Docker Compose 命令速查：关键词搜索、分类筛选、命令含义与示例 |
+| URL 解析器 | `#/url` | 拆解 URL 组成部分、Query 参数编辑与重组、编码结果查看；纯本地解析，不发起网络请求 |
+| 文本对比 | `#/diff` | 按行对比两段文本，高亮新增/删除，支持忽略行尾空白与空行变化 |
+| 单位换算 | `#/convert` | 长度、质量、温度、面积、体积、速度、时间、数据存储（SI/IEC）、数据速率换算 |
+| Cron 解析 | `#/cron` | 解析 5/6 字段 Cron 表达式，显示可读说明与未来执行时间；纯本地计算 |
+| 颜色转换 | `#/color` | HEX/RGB/HSL 互转、颜色预览、WCAG 对比度检查 |
+| JSON <> YAML | `#/json-yaml` | JSON 与 YAML 常见子集互转（对象/数组/标量/注释/简单块标量），纯本地 |
+| JSON <> CSV | `#/json-csv` | JSON 数组与 CSV/TSV 互转，对象扁平化导出 |
+| CSV 查看器 | `#/csv-view` | 本地解析 CSV/TSV 并表格预览，支持分隔符与表头 |
+| Markdown 预览 | `#/markdown` | Markdown 基础语法本地预览，安全渲染（不执行脚本/不加载外部资源） |
+| 密码强度 | `#/password` | 密码强度评估与随机密码生成，本地计算 |
+| 随机数生成 | `#/random` | 加密安全随机整数/不重复抽样，本地生成 |
+| 图片 Base64 | `#/image-base64` | 本地图片转 DataURL/Base64，支持预览；不上传 |
+| HTTP 报文解析 | `#/http-parser` | 解析 HTTP 请求/响应报文，拆解首行、Header、Body；不发送请求 |
+| Chmod 计算器 | `#/chmod` | Linux 权限数字/符号互转，支持 setuid/setgid/sticky |
+| CIDR 计算器 | `#/cidr` | IPv4 CIDR/子网计算：网络/广播/掩码/主机范围与数量 |
+| 文本转义 | `#/escape` | HTML/JSON/Unicode/URL/Hex 转义与反转义 |
+| 占位文本 | `#/lorem` | 生成 Lorem Ipsum 或中文占位段落 |
 
 左侧导航切换，URL 会同步为 `#/工具 id`，可直接收藏或分享；刷新后停留在上次使用的工具，浏览器前进/后退可切换。
 

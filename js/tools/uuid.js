@@ -126,6 +126,8 @@
     var copyAllBtn = ui.miniButton('复制全部', { icon: 'i-copy' });
 
     actions.appendChild(searchBtn);
+    actions.appendChild(ui.miniButton('示例', { icon: 'i-file', onClick: function(){ typeSelect.value='uuid'; countInput.value='5'; upperBox.input.checked=false; hyphenBox.input.checked=true; syncPanels(); } }));
+    actions.appendChild(ui.miniButton('清空', { icon: 'i-trash', danger: true, onClick: function(){ resultArea.setValue(''); resultArea.pre.classList.add('is-empty'); resultArea.pre.textContent='（已清空）'; stats.textContent=''; errorText.textContent=''; } }));
     actions.appendChild(generateBtn);
     toolbar.appendChild(actions);
     root.appendChild(toolbar);
@@ -172,6 +174,10 @@
     resultBody.appendChild(resultArea.root);
     var stats = ui.el('div', 't-stats');
     resultBody.appendChild(stats);
+    var note = ui.el('div', 't-note');
+    note.appendChild(ui.icon('i-lock'));
+    note.appendChild(ui.el('span', '', '使用 crypto.getRandomValues 生成，纯本地运行；密码结果请妥善保存。'));
+    resultBody.appendChild(note);
     resultCol.appendChild(resultBody);
     root.appendChild(resultCol);
 

@@ -57,6 +57,8 @@
     nowBtn.appendChild(document.createTextNode('用当前时间'));
 
     actions.appendChild(searchBtn);
+    actions.appendChild(ui.miniButton('示例', { icon: 'i-file', onClick: function(){ tsInput.value=String(Date.now()); unitSelect.value='ms'; renderTimestamp(); } }));
+    actions.appendChild(ui.miniButton('清空', { icon: 'i-trash', danger: true, onClick: function(){ tsInput.value=''; dateInput.value=''; tsError.textContent=''; dateError.textContent=''; tsRows.textContent=''; dateRows.textContent=''; tsInput.focus(); } }));
     actions.appendChild(nowBtn);
     toolbar.appendChild(actions);
 
@@ -186,6 +188,10 @@
     cols.appendChild(left);
     cols.appendChild(right);
     root.appendChild(cols);
+    var tsNote = ui.el('div', 't-note');
+    tsNote.appendChild(ui.icon('i-clock'));
+    tsNote.appendChild(ui.el('span', '', '所有转换在本地浏览器完成，纯本地处理。。时间戳识别支持秒/毫秒/微秒，日期解析支持常见 ISO 与本地格式。'));
+    root.appendChild(tsNote);
 
     /* ---------------- 查找 ---------------- */
 

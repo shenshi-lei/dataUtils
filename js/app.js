@@ -2652,6 +2652,7 @@
   }
 
   function setView(view) {
+    var previous = state.view;
     state.view = view;
     var isTree = view === 'tree';
 
@@ -2667,6 +2668,18 @@
     if (isTree && state.treeDirty) {
       renderTree(state.node);
     }
+    var reset = function () {
+      if (isTree) {
+        els.treeView.scrollTop = 0;
+      } else {
+        els.outputScroll.scrollTop = 0;
+      }
+      if (els.outputBody) els.outputBody.scrollTop = 0;
+      syncOutputGutter();
+    };
+    reset();
+    window.requestAnimationFrame(reset);
+    setTimeout(reset, 60);
 
     updateFoldButtons();
     updateRenderMoreBar();

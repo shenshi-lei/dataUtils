@@ -270,6 +270,7 @@
       onClick: function () { exportActive(); }
     });
 
+    var exampleBtn = ui.miniButton('示例', { icon: 'i-file', onClick: function () { var d = defaultDoc('示例便签', '这是一个示例便签。\n\n- 支持多文档\n- 自动保存到浏览器本地\n- 可搜索和导出', 'text'); state.docs.unshift(d); state.activeId=d.id; save(); renderList(); loadActive(); } });
     var clearBtn = ui.miniButton('清空', {
       icon: 'i-trash',
       danger: true,
@@ -285,10 +286,12 @@
     actions.appendChild(searchBtn);
     actions.appendChild(replaceBtn);
     actions.appendChild(pasteBtn);
+    actions.appendChild(exampleBtn);
     actions.appendChild(importBtn);
     actions.appendChild(exportBtn);
     actions.appendChild(clearBtn);
     toolbar.appendChild(actions);
+        var notesNote=ui.el('div','t-note'); notesNote.appendChild(ui.icon('i-lock')); notesNote.appendChild(ui.el('span','','便签内容保存在浏览器本地存储，纯本地处理，不会上传。')); root.appendChild(notesNote);
     root.appendChild(toolbar);
 
     fileInput.addEventListener('change', function () {

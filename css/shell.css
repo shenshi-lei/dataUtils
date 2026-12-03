@@ -18,6 +18,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* 让 JS 生成的视图直接成为 .content 的 flex 子项，不额外套一层盒模型 */
@@ -34,17 +35,27 @@
 /* ---------- 侧边导航 ---------- */
 
 .sidebar {
-  width: 216px;
+  width: 224px;
   flex: none;
   display: flex;
   flex-direction: column;
   padding: 10px 9px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--panel);
+  overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-raised) 80%, transparent), var(--panel));
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(16px) saturate(106%);
+  -webkit-backdrop-filter: blur(16px) saturate(106%);
+}
+
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-right: 2px;
 }
 
 .nav-loading {
@@ -93,11 +104,13 @@
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  position: relative;
 }
 
 .nav-item:hover {
-  background: var(--panel-soft);
+  background: color-mix(in srgb, var(--panel-soft) 88%, transparent);
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
   color: var(--text);
 }
 
@@ -108,11 +121,13 @@
 }
 
 .nav-item.is-active {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent-soft) 96%, transparent), color-mix(in srgb, var(--accent-soft) 30%, transparent));
+  border-color: color-mix(in srgb, var(--accent-line) 72%, transparent);
   color: var(--accent-ink);
   font-weight: 650;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
 }
+.nav-item.is-active::before { content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:0 2px 2px 0; background:linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent-strong) 70%, var(--accent))); box-shadow:0 0 10px rgba(56,189,248,0.35); }
 
 .nav-item.is-active .icon { opacity: 1; color: var(--accent); }
 
@@ -126,6 +141,90 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.nav-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 2px 10px;
+  padding: 0 10px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel-soft) 72%, transparent);
+  color: var(--text-soft);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.nav-search:focus-within {
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--panel-raised) 88%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+.nav-search-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0.72;
+}
+
+.nav-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+
+.nav-search-input::placeholder {
+  color: var(--faint);
+}
+
+.nav-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.nav-search-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.nav-search-clear:hover {
+  background: color-mix(in srgb, var(--panel-soft) 92%, transparent);
+  color: var(--text);
+}
+
+.nav-search-clear[hidden],
+.nav-empty[hidden],
+.nav-group[hidden],
+.nav-item[hidden] {
+  display: none !important;
+}
+
+.nav-empty {
+  margin: 6px 8px;
+  padding: 10px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--faint);
+  text-align: center;
 }
 
 /* ---------- 视图标题区 ---------- */
@@ -244,6 +343,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
+  scrollbar-gutter: stable;
 }
 
 .t-stack {
@@ -259,6 +359,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -672,6 +773,17 @@
     align-items: center;
     padding: 6px;
     overflow: visible;
+  }
+  .sidebar-scroll {
+    overflow: visible;
+    flex: none;
+    width: 100%;
+    padding-right: 0;
+  }
+
+  .nav-search {
+    width: 100%;
+    margin: 0 0 8px;
   }
 
   .nav {

@@ -116,6 +116,7 @@
     inputBody.appendChild(inputArea);
     var inputMeta = ui.el('div', 't-stats');
     inputBody.appendChild(inputMeta);
+    inputBody.appendChild(ui.note('纯本地转换。Base64 支持标准/URL-safe；URL 编码支持表单模式（空格转 +）。', null, 'i-lock'));
     inputCol.appendChild(inputBody);
 
     /* 输出 */
