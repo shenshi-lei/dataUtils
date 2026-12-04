@@ -16,9 +16,9 @@
       } catch (e) { /* 忽略存储异常 */ }
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=37">
-  <link rel="stylesheet" href="css/shell.css?v=37">
-  <link rel="stylesheet" href="css/enhance.css?v=38">
+  <link rel="stylesheet" href="css/style.css?v=38">
+  <link rel="stylesheet" href="css/shell.css?v=40">
+  <link rel="stylesheet" href="css/enhance.css?v=46">
   <link rel="stylesheet" href="css/premium.css?v=32">
 </head>
 <body>
@@ -71,34 +71,32 @@
   </svg>
 
   <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">{ }</div>
-        <div class="brand-text">
-          <h1>开发工具箱</h1>
-          <p id="brandSubtitle">JSON · 加解密 · SQL · 时间戳 · 编码</p>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <span class="privacy-note"><svg class="icon"><use href="#i-lock"></use></svg>本地处理，数据不会上传</span>
-        <div class="topbar-history">
-          <button class="history-btn" id="undoAllBtn" type="button" title="撤销当前页签的上一次编辑 (Ctrl+Z)" aria-label="撤销" disabled>
-            <svg class="icon"><use href="#i-undo"></use></svg>
-          </button>
-          <button class="history-btn" id="redoAllBtn" type="button" title="重做 (Ctrl+Y)" aria-label="重做" disabled>
-            <svg class="icon"><use href="#i-redo"></use></svg>
-          </button>
-        </div>
-        <button class="icon-btn" id="themeToggle" type="button" title="切换主题" aria-label="切换明暗主题">
-          <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
-          <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
-        </button>
-      </div>
-    </header>
-
     <div class="app-body">
-      <aside class="sidebar" id="toolNav" aria-label="工具导航">
-        <p class="nav-loading">正在载入工具…</p>
+      <aside class="sidebar" aria-label="工具导航">
+        <div class="sidebar-brand">
+          <div class="brand-mark" aria-hidden="true">{ }</div>
+          <div class="sidebar-brand-text">
+            <h1>开发工具箱</h1>
+            <p id="brandSubtitle">JSON · 加解密 · SQL · 时间戳 · 编码</p>
+          </div>
+        </div>
+        <div class="sidebar-nav" id="toolNav" aria-label="工具列表">
+          <p class="nav-loading">正在载入工具…</p>
+        </div>
+        <div class="sidebar-foot">
+          <div class="footer-hints sidebar-shortcuts" id="footerHints"></div>
+          <div class="sidebar-foot-row">
+            <span class="privacy-note"><svg class="icon"><use href="#i-lock"></use></svg>本地处理</span>
+            <button class="icon-btn" id="themeToggle" type="button" title="切换主题" aria-label="切换明暗主题">
+              <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
+              <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
+            </button>
+          </div>
+          <div class="sidebar-foot-meta">
+            <span>纯前端 · 离线可用</span>
+            <span class="footer-version">v2.0</span>
+          </div>
+        </div>
       </aside>
 
       <div class="content" id="content">
@@ -315,14 +313,6 @@
       </div>
     </div>
 
-    <footer class="app-footer" id="appFooter">
-      <span class="shortcut-hint">快捷键</span>
-      <span class="footer-hints" id="footerHints"></span>
-      <span class="footer-sep" aria-hidden="true"></span>
-      <span>纯前端 · 离线可用 · 数据不出本机</span>
-      <span class="footer-sep" aria-hidden="true"></span>
-      <span class="footer-version">v2.0</span>
-    </footer>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite">
@@ -362,14 +352,14 @@
   <script src="js/tools/csv-view.js?v=4"></script>
   <script src="js/tools/regex.js?v=15"></script>
   <script src="js/tools/text.js?v=212"></script>
-  <script src="js/tools/diff.js?v=6"></script>
+  <script src="js/tools/diff.js?v=17"></script>
   <script src="js/tools/markdown.js?v=6"></script>
   <script src="js/tools/lorem.js?v=4"></script>
   <script src="js/tools/notes.js?v=13"></script>
-  <script src="js/tools/convert.js?v=4"></script>
-  <script src="js/tools/cron.js?v=3"></script>
+  <script src="js/tools/convert.js?v=5"></script>
+  <script src="js/tools/cron.js?v=4"></script>
   <script src="js/tools/chmod.js?v=2"></script>
-  <script src="js/tools/color.js?v=5"></script>
+  <script src="js/tools/color.js?v=6"></script>
   <script src="js/tools/cidr.js?v=2"></script>
   <script src="js/tools/escape.js?v=2"></script>
   <script src="js/tools/random.js?v=4"></script>

@@ -426,9 +426,10 @@ mark.app-hit.is-current {
 .t-row {
   grid-template-columns: minmax(72px, max-content) minmax(0, 1fr) auto;
   align-items: start;
+  min-width: 0;
 }
 
-.t-row-key { padding-top: 2px; }
+.t-row-key { padding-top: 2px; min-width: 0; }
 
 .t-row-val {
   min-width: 0;
@@ -437,6 +438,7 @@ mark.app-hit.is-current {
   gap: 2px;
   line-height: 1.55;
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .t-row-main {
@@ -445,6 +447,8 @@ mark.app-hit.is-current {
   color: var(--text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
 }
 
 .t-row-main.is-muted { color: var(--faint); }
@@ -464,24 +468,39 @@ mark.app-hit.is-current {
 
 .t-rows-compact {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(238px, 1fr));
-  gap: 0 16px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 2px 16px;
+  align-items: stretch;
 }
 
 .t-rows-compact .t-row {
-  grid-template-columns: minmax(56px, max-content) minmax(0, 1fr) auto;
-  padding: 5px 4px;
+  grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto;
+  padding: 6px 6px;
   border-bottom: 0;
   border-radius: 7px;
+  min-width: 0;
+  align-items: start;
 }
 
 .t-rows-compact .t-row:hover { background: var(--panel-soft); }
 
+.t-rows-compact .t-row-key { white-space: nowrap; }
 .t-rows-compact .t-row-main { font-size: 12px; }
+.t-rows-compact .t-row-val, .t-rows-compact .t-row-main, .t-rows-compact .t-row-sub {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 
-/* 时间戳页签的结果列表尽量一行一个，给值让出最大宽度 */
+/* 结果列表尽量一行一个，给值让出最大宽度 */
 .t-cols .t-col-body > .t-rows .t-row {
   grid-template-columns: minmax(72px, max-content) minmax(0, 1fr) auto;
+}
+.t-cols .t-col-body > .t-rows .t-row .t-row-val,
+.t-cols .t-col-body > .t-rows .t-row .t-row-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .t-row-act {
@@ -1871,6 +1890,197 @@ textarea.text-mirror-source {
 .diff-row.is-del td { background: color-mix(in srgb, var(--danger) 9%, transparent); }
 .diff-row.is-del .diff-sign, .diff-row.is-del .diff-text { color: var(--danger); }
 .diff-row.is-eq .diff-text { color: var(--text-soft); }
+
+.diff-open-btn { align-self: flex-start; }
+.is-primary-soft { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent-line) 45%, transparent); background: var(--accent-soft); }
+
+/* IDEA 风格：变更直接画在左右两个输入框内 */
+.t-page-diff { overflow-y: auto; }
+.t-page-diff > .t-cols {
+  flex: 1;
+  min-height: 480px;
+}
+.t-page-diff .t-textarea.is-mono-big { min-height: 400px; }
+.t-page-diff > .t-note { flex: none; }
+
+/* 镜像层：与 textarea 内容盒精确对齐，文字透明，只显示底色 */
+.diff-highlight {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.diff-highlight[hidden] { display: none !important; }
+.diff-highlight-inner {
+  position: relative;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  white-space: pre;
+  will-change: transform;
+}
+.diff-highlight-source {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+}
+.t-page-diff .t-col-body { background: var(--code-bg); }
+
+.diff-hl-line.is-del {
+  background: color-mix(in srgb, var(--danger) 13%, transparent);
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.diff-hl-line.is-add {
+  background: color-mix(in srgb, var(--success) 13%, transparent);
+  box-shadow: inset 3px 0 0 var(--success);
+}
+.diff-highlight .diff-chg {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.diff-count-del { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.diff-count-add { color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
+.diff-hunk-badge {
+  align-self: center;
+  font-weight: 700;
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent-line) 50%, transparent);
+  background: var(--accent-soft);
+}
+/* 每处变动在对应代码行旁的操作箭头（左右两栏都有） */
+.diff-actions {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.diff-hunk-btn {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-soft) 92%, var(--panel));
+  color: var(--accent-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.92;
+  box-shadow: 0 1px 5px -1px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, opacity 0.12s ease, background-color 0.12s ease;
+}
+.diff-hunk-btn:hover {
+  opacity: 1;
+  transform: scale(1.15);
+  background: var(--accent-soft);
+}
+.diff-hunk-btn .icon { width: 11px; height: 11px; }
+.diff-actions.is-left .diff-hunk-btn { right: 1px; }
+.diff-actions.is-right .diff-hunk-btn { left: 1px; }
+
+.diff-undo-group .mini {
+  border-color: transparent;
+  background: transparent;
+}
+.diff-undo-group .mini:disabled { opacity: 0.4; }
+
+.color-swatch-btn {
+  position: relative;
+  width: 52px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.color-swatch-btn:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent-line) 45%, transparent); }
+.color-swatch-cap {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  font-size: 10px;
+  line-height: 1.2;
+  padding: 3px 2px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0,0,0,.55));
+  text-shadow: 0 1px 2px rgba(0,0,0,.5);
+}
+
+body.has-t-modal { overflow: hidden; }
+.t-modal[hidden] { display: none !important; }
+.t-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.t-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+.t-modal-dialog {
+  position: relative;
+  width: min(1120px, 100%);
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 14px;
+  background: var(--panel, #fff);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+}
+.t-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel-soft) 72%, transparent);
+}
+.t-modal-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.t-modal-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.t-modal-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.t-modal-meta {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+}
+.t-modal-meta .t-note { margin: 0; }
+.t-modal-meta .t-stats { margin: 0; }
+.t-modal-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 0;
+  background: var(--panel);
+}
+.t-modal-body .diff-view { min-height: 180px; }
+.t-modal-body .diff-table { min-width: 100%; }
+
+@media (max-width: 720px) {
+  .t-modal { padding: 10px; }
+  .t-modal-dialog { max-height: calc(100vh - 20px); border-radius: 12px; }
+  .t-modal-head, .t-modal-meta { padding: 12px; }
+  .t-modal-head { align-items: flex-start; flex-direction: column; }
+  .t-modal-actions { width: 100%; justify-content: flex-end; }
+}
+
 /* ---------- Markdown 预览 ---------- */
 .md-preview { padding: 14px; overflow: auto; line-height: 1.75; color: var(--text); }
 .md-preview h1,.md-preview h2,.md-preview h3,.md-preview h4,.md-preview h5,.md-preview h6 { margin: 1em 0 .5em; line-height: 1.35; color: var(--text); }

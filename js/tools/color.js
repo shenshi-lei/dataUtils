@@ -108,12 +108,84 @@
     return 'hsl(' + hsl.h + ', ' + hsl.s + '%, ' + hsl.l + '%)';
   }
 
+  function rgbToHsv(r, g, b) {
+    var rn = r / 255, gn = g / 255, bn = b / 255;
+    var max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    var d = max - min;
+    var h = 0;
+    if (d !== 0) {
+      switch (max) {
+        case rn: h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60; break;
+        case gn: h = ((bn - rn) / d + 2) * 60; break;
+        case bn: h = ((rn - gn) / d + 4) * 60; break;
+      }
+    }
+    var s = max === 0 ? 0 : d / max;
+    return { h: Math.round(h), s: Math.round(s * 100), v: Math.round(max * 100) };
+  }
+
+  function hsvToRgb(h, s, v) {
+    var hh = ((h % 360) + 360) % 360;
+    var ss = clamp01(s / 100);
+    var vv = clamp01(v / 100);
+    var c = vv * ss;
+    var x = c * (1 - Math.abs((hh / 60) % 2 - 1));
+    var m = vv - c;
+    var r1, g1, b1;
+    if (hh < 60) { r1 = c; g1 = x; b1 = 0; }
+    else if (hh < 120) { r1 = x; g1 = c; b1 = 0; }
+    else if (hh < 180) { r1 = 0; g1 = c; b1 = x; }
+    else if (hh < 240) { r1 = 0; g1 = x; b1 = c; }
+    else if (hh < 300) { r1 = x; g1 = 0; b1 = c; }
+    else { r1 = c; g1 = 0; b1 = x; }
+    return { r: clamp255((r1 + m) * 255), g: clamp255((g1 + m) * 255), b: clamp255((b1 + m) * 255) };
+  }
+
+  function rgbToCmyk(r, g, b) {
+    var rn = r / 255, gn = g / 255, bn = b / 255;
+    var k = 1 - Math.max(rn, gn, bn);
+    if (k >= 1 - 1e-9) return { c: 0, m: 0, y: 0, k: 100 };
+    var c = (1 - rn - k) / (1 - k);
+    var m = (1 - gn - k) / (1 - k);
+    var y = (1 - bn - k) / (1 - k);
+    return { c: Math.round(c * 100), m: Math.round(m * 100), y: Math.round(y * 100), k: Math.round(k * 100) };
+  }
+
   function round2(n) { return Math.round(n * 100) / 100; }
 
   function parseColor(text) {
     var s = String(text || '').trim();
     if (!s) return null;
-    return parseHex(s) || parseRgb(s) || parseHsl(s);
+    var c = parseHex(s) || parseRgb(s) || parseHsl(s) || parseHsv(s) || parseCmyk(s);
+    return c;
+  }
+
+  function parseHsv(text) {
+    var s = String(text || '').trim();
+    var m = s.match(/^hs[vb]\(\s*([0-9.]+)\s*[,\s]\s*([0-9.]+)%\s*[,\s]\s*([0-9.]+)%(?:\s*[,\/]\s*([0-9.]+%?))?\s*\)$/i);
+    if (!m) return null;
+    var h = parseFloat(m[1]);
+    var sv = clamp01(parseFloat(m[2]) / 100) * 100;
+    var v = clamp01(parseFloat(m[3]) / 100) * 100;
+    var a = m[4] === undefined ? 1 : (m[4].slice(-1) === '%' ? clamp01(parseFloat(m[4]) / 100) : clamp01(parseFloat(m[4])));
+    var rgb = hsvToRgb(h, sv, v);
+    rgb.a = a;
+    return rgb;
+  }
+
+  function parseCmyk(text) {
+    var s = String(text || '').trim();
+    var m = s.match(/^cmyk\(\s*([0-9.]+)%?\s*[,\s]\s*([0-9.]+)%?\s*[,\s]\s*([0-9.]+)%?\s*[,\s]\s*([0-9.]+)%?(?:\s*[,\/]\s*([0-9.]+%?))?\s*\)$/i);
+    if (!m) return null;
+    var c = clamp01(parseFloat(m[1]) / 100);
+    var mm = clamp01(parseFloat(m[2]) / 100);
+    var y = clamp01(parseFloat(m[3]) / 100);
+    var k = clamp01(parseFloat(m[4]) / 100);
+    var a = m[5] === undefined ? 1 : (m[5].slice(-1) === '%' ? clamp01(parseFloat(m[5]) / 100) : clamp01(parseFloat(m[5])));
+    var r = 255 * (1 - c) * (1 - k);
+    var g = 255 * (1 - mm) * (1 - k);
+    var b = 255 * (1 - y) * (1 - k);
+    return { r: clamp255(r), g: clamp255(g), b: clamp255(b), a: a };
   }
 
   // WCAG relative luminance / contrast
@@ -134,12 +206,12 @@
 
   function build() {
     var root = ui.el('section', 't-page');
-    root.appendChild(ui.head({ icon: 'i-sparkles', title: '颜色转换', desc: 'HEX / RGB / HSL 互转，拾色器、透明度、预览与 WCAG 对比度检查。纯本地计算。', search: true }));
+    root.appendChild(ui.head({ icon: 'i-sparkles', title: '颜色转换', desc: 'HEX / RGB / HSL / HSV / CMYK 互转，拾色器、透明度、预览、WCAG 对比度与常用调色。纯本地计算。', search: true }));
 
     var toolbar = ui.el('div', 't-toolbar');
     var options = ui.el('div', 't-options');
     var quick = ui.el('select', 't-select');
-    [['快捷颜色',''],['主色','#3B82F6'],['黑色','#111827'],['白色','#FFFFFF'],['红色','#EF4444'],['绿色','#10B981'],['琥珀','#F59E0B'],['青色','#06B6D4'],['紫色','#8B5CF6']].forEach(function(p){ var o=ui.el('option','',p[0]); o.value=p[1]; quick.appendChild(o); });
+    [['快捷颜色',''],['主色','#3B82F6'],['黑色','#111827'],['白色','#FFFFFF'],['红色','#EF4444'],['绿色','#10B981'],['琥珀','#F59E0B'],['青色','#06B6D4'],['紫色','#8B5CF6'],['粉色','#EC4899']].forEach(function(p){ var o=ui.el('option','',p[0]); o.value=p[1]; quick.appendChild(o); });
     options.appendChild(ui.field('快捷', quick));
     toolbar.appendChild(options);
     var actions = ui.el('div', 't-actions');
@@ -178,7 +250,7 @@
     input.style.flex = '1';
     inputRow.appendChild(picker);
     inputRow.appendChild(input);
-    leftBody.appendChild(ui.field('颜色值', inputRow, '支持 HEX / RGB(A) / HSL(A)，可用拾色器或输入框'));
+    leftBody.appendChild(ui.field('颜色值', inputRow, '支持 HEX / RGB(A) / HSL(A) / HSV / CMYK，可用拾色器或输入框'));
 
     var alphaWrap = ui.el('div', 't-inline');
     alphaWrap.style.alignItems = 'center';
@@ -220,6 +292,13 @@
     previewRow.appendChild(swatch);
     previewRow.appendChild(swatchMeta);
     leftBody.appendChild(previewRow);
+
+    var paletteLabel = ui.el('p', 't-label', '调色板');
+    leftBody.appendChild(paletteLabel);
+    var paletteBox = ui.el('div', 't-inline');
+    paletteBox.style.flexWrap = 'wrap';
+    paletteBox.style.gap = '8px';
+    leftBody.appendChild(paletteBox);
 
     var errorBox = ui.el('p', 't-error');
     leftBody.appendChild(errorBox);
@@ -268,6 +347,33 @@
       }}));
       row.appendChild(act);
       resultRows.appendChild(row);
+    }
+
+    function renderPalette(c) {
+      paletteBox.textContent = '';
+      if (!c) return;
+      var hsl = rgbToHsl(c.r, c.g, c.b);
+      var variants = [
+        { label: '浅 20%', h: hsl.h, s: hsl.s, l: Math.min(100, hsl.l + 20) },
+        { label: '浅 10%', h: hsl.h, s: hsl.s, l: Math.min(100, hsl.l + 10) },
+        { label: '基色', h: hsl.h, s: hsl.s, l: hsl.l },
+        { label: '深 10%', h: hsl.h, s: hsl.s, l: Math.max(0, hsl.l - 10) },
+        { label: '深 20%', h: hsl.h, s: hsl.s, l: Math.max(0, hsl.l - 20) },
+        { label: '互补', h: (hsl.h + 180) % 360, s: hsl.s, l: hsl.l }
+      ];
+      variants.forEach(function (v) {
+        var rgb = hslToRgb(v.h, v.s, v.l);
+        var hex = rgbToHex(rgb.r, rgb.g, rgb.b, 1);
+        var btn = ui.el('button', 'color-swatch-btn');
+        btn.type = 'button';
+        btn.title = v.label + ' ' + hex;
+        btn.setAttribute('aria-label', v.label + ' ' + hex);
+        btn.style.background = hex;
+        btn.addEventListener('click', function () { setColor({ r: rgb.r, g: rgb.g, b: rgb.b, a: 1 }, true); });
+        var cap = ui.el('span', 'color-swatch-cap', v.label);
+        btn.appendChild(cap);
+        paletteBox.appendChild(btn);
+      });
     }
 
     function setColor(c, syncInput) {
@@ -323,15 +429,17 @@
         setSwatchBg(null);
         previewText.textContent = '—';
         previewSub.textContent = '输入颜色后显示预览';
+        paletteBox.textContent = '';
         renderContrast();
         return;
       }
       var c = parseColor(raw);
       if (!c) {
-        errorBox.textContent = '无法识别颜色格式，请使用 HEX / RGB(A) / HSL(A)';
+        errorBox.textContent = '无法识别颜色格式，请使用 HEX / RGB(A) / HSL(A) / HSV / CMYK';
         setSwatchBg(null);
         previewText.textContent = '—';
         previewSub.textContent = '格式无效';
+        paletteBox.textContent = '';
         renderContrast();
         return;
       }
@@ -339,6 +447,8 @@
       var hex = rgbToHex(c.r, c.g, c.b, a);
       var rgb = rgbToRgbStr(c.r, c.g, c.b, a);
       var hsl = rgbToHslStr(c.r, c.g, c.b, a);
+      var hsv = rgbToHsv(c.r, c.g, c.b);
+      var cmyk = rgbToCmyk(c.r, c.g, c.b);
       picker.value = rgbToHex(c.r, c.g, c.b, 1).toLowerCase();
       alphaRange.value = String(Math.round(a * 100));
       alphaVal.textContent = Math.round(a * 100) + '%';
@@ -352,11 +462,15 @@
       addRow('RGBA', rgb);
       addRow('HSL', rgbToHslStr(c.r, c.g, c.b, 1));
       addRow('HSLA', hsl);
+      addRow('HSV / HSB', 'hsv(' + hsv.h + ', ' + hsv.s + '%, ' + hsv.v + '%)');
+      addRow('CMYK', 'cmyk(' + cmyk.c + '%, ' + cmyk.m + '%, ' + cmyk.y + '%, ' + cmyk.k + '%)');
       var hslObj = rgbToHsl(c.r, c.g, c.b);
       addRow('H / S / L', hslObj.h + ' / ' + hslObj.s + '% / ' + hslObj.l + '%');
       addRow('亮度 (Luma)', (0.299 * c.r + 0.587 * c.g + 0.114 * c.b).toFixed(1));
-      addRow('CSS 变量示例', '--color: ' + (a < 1 ? rgb : rgbToHex(c.r,c.g,c.b,1).toLowerCase()) + ';');
+      addRow('CSS 变量示例', '--color: ' + (a < 1 ? rgb : rgbToHex(c.r, c.g, c.b, 1).toLowerCase()) + ';');
+      addRow('CSS 现代格式', 'rgb(' + c.r + ' ' + c.g + ' ' + c.b + (a < 1 ? ' / ' + round2(a) : '') + ')');
 
+      renderPalette({ r: c.r, g: c.g, b: c.b });
       bgInput.value = rgbToHex(c.r, c.g, c.b, 1);
       renderContrast();
     }
@@ -397,9 +511,9 @@
     id: 'color',
     group: '前端工具',
     title: '颜色转换',
-    desc: 'HEX/RGB/HSL 互转、预览与 WCAG 对比度检查',
+    desc: 'HEX/RGB/HSL/HSV/CMYK 互转、预览、调色与对比度检查',
     icon: 'i-sparkles',
-    keywords: ['color', 'hex', 'rgb', 'hsl', 'contrast', '颜色', '对比度'],
+    keywords: ['color', 'hex', 'rgb', 'hsl', 'hsv', 'cmyk', 'contrast', '颜色', '对比度', '调色'],
     shortcuts: [
       { keys: ['Ctrl', 'F'], label: '聚焦输入' }
     ],

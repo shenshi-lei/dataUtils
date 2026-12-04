@@ -145,12 +145,128 @@
       units: [
         { id: 'bps', label: 'bit/s (bps)', factor: 1 },
         { id: 'Kbps', label: 'Kbit/s (Kbps)', factor: 1000 },
+        { id: 'Kibps', label: 'Kibit/s (Kibps, 1024)', factor: 1024 },
         { id: 'Mbps', label: 'Mbit/s (Mbps)', factor: 1000000 },
+        { id: 'Mibps', label: 'Mibit/s (Mibps, 1024²)', factor: 1048576 },
         { id: 'Gbps', label: 'Gbit/s (Gbps)', factor: 1000000000 },
+        { id: 'Tbps', label: 'Tbit/s (Tbps)', factor: 1000000000000 },
         { id: 'Bps', label: 'Byte/s (B/s)', factor: 8 },
-        { id: 'KBps', label: 'KB/s', factor: 8000 },
-        { id: 'MBps', label: 'MB/s', factor: 8000000 },
-        { id: 'GBps', label: 'GB/s', factor: 8000000000 }
+        { id: 'KBps', label: 'KB/s (1000)', factor: 8000 },
+        { id: 'KiBps', label: 'KiB/s (1024)', factor: 8192 },
+        { id: 'MBps', label: 'MB/s (1000)', factor: 8000000 },
+        { id: 'MiBps', label: 'MiB/s (1024)', factor: 8388608 },
+        { id: 'GBps', label: 'GB/s (1000)', factor: 8000000000 },
+        { id: 'GiBps', label: 'GiB/s (1024)', factor: 8589934592 }
+      ]
+    },
+    {
+      id: 'pressure',
+      label: '压力',
+      base: 'Pa',
+      units: [
+        { id: 'Pa', label: '帕斯卡 (Pa)', factor: 1 },
+        { id: 'hPa', label: '百帕 (hPa)', factor: 100 },
+        { id: 'kPa', label: '千帕 (kPa)', factor: 1000 },
+        { id: 'MPa', label: '兆帕 (MPa)', factor: 1000000 },
+        { id: 'bar', label: '巴 (bar)', factor: 100000 },
+        { id: 'mbar', label: '毫巴 (mbar)', factor: 100 },
+        { id: 'psi', label: '磅力/平方英寸 (psi)', factor: 6894.757293168361 },
+        { id: 'ksi', label: '千磅力/平方英寸 (ksi)', factor: 6894757.293168361 },
+        { id: 'atm', label: '标准大气压 (atm)', factor: 101325 },
+        { id: 'mmHg', label: '毫米汞柱 (mmHg)', factor: 133.32236842105263 },
+        { id: 'inHg', label: '英寸汞柱 (inHg)', factor: 3386.389 },
+        { id: 'torr', label: '托 (Torr)', factor: 133.32236842105263 },
+        { id: 'kgfcm2', label: '千克力/平方厘米 (kgf/cm²)', factor: 98066.5 }
+      ]
+    },
+    {
+      id: 'energy',
+      label: '能量',
+      base: 'J',
+      units: [
+        { id: 'J', label: '焦耳 (J)', factor: 1 },
+        { id: 'kJ', label: '千焦 (kJ)', factor: 1000 },
+        { id: 'MJ', label: '兆焦 (MJ)', factor: 1000000 },
+        { id: 'Wh', label: '瓦时 (Wh)', factor: 3600 },
+        { id: 'kWh', label: '千瓦时 (kWh)', factor: 3600000 },
+        { id: 'cal', label: '卡路里 (cal)', factor: 4.184 },
+        { id: 'kcal', label: '千卡/大卡 (kcal)', factor: 4184 },
+        { id: 'BTU', label: '英热单位 (BTU)', factor: 1055.05585262 },
+        { id: 'ftlb', label: '英尺·磅力 (ft·lbf)', factor: 1.3558179483314004 },
+        { id: 'eV', label: '电子伏特 (eV)', factor: 1.602176634e-19 }
+      ]
+    },
+    {
+      id: 'power',
+      label: '功率',
+      base: 'W',
+      units: [
+        { id: 'W', label: '瓦特 (W)', factor: 1 },
+        { id: 'kW', label: '千瓦 (kW)', factor: 1000 },
+        { id: 'MW', label: '兆瓦 (MW)', factor: 1000000 },
+        { id: 'GW', label: '吉瓦 (GW)', factor: 1000000000 },
+        { id: 'hp', label: '马力 (hp, metric)', factor: 735.49875 },
+        { id: 'hp_us', label: '马力 (hp, US)', factor: 745.6998715822702 },
+        { id: 'ps', label: '公制马力 (PS)', factor: 735.49875 },
+        { id: 'ftlb_s', label: '英尺·磅力/秒 (ft·lbf/s)', factor: 1.3558179483314004 },
+        { id: 'BTU_h', label: 'BTU/小时 (BTU/h)', factor: 0.2930710701722222 }
+      ]
+    },
+    {
+      id: 'force',
+      label: '力',
+      base: 'N',
+      units: [
+        { id: 'N', label: '牛顿 (N)', factor: 1 },
+        { id: 'kN', label: '千牛 (kN)', factor: 1000 },
+        { id: 'MN', label: '兆牛 (MN)', factor: 1000000 },
+        { id: 'dyn', label: '达因 (dyn)', factor: 0.00001 },
+        { id: 'kgf', label: '千克力 (kgf)', factor: 9.80665 },
+        { id: 'gf', label: '克力 (gf)', factor: 0.00980665 },
+        { id: 'lbf', label: '磅力 (lbf)', factor: 4.4482216152605 },
+        { id: 'ozf', label: '盎司力 (ozf)', factor: 0.27801385095378125 },
+        { id: 'kip', label: '千磅力 (kip)', factor: 4448.2216152605 }
+      ]
+    },
+    {
+      id: 'angle',
+      label: '角度',
+      base: 'deg',
+      units: [
+        { id: 'deg', label: '度 (°)', factor: 1 },
+        { id: 'rad', label: '弧度 (rad)', factor: 57.29577951308232 },
+        { id: 'grad', label: '百分度 (gon)', factor: 0.9 },
+        { id: 'arcmin', label: '角分 (′)', factor: 1 / 60 },
+        { id: 'arcsec', label: '角秒 (″)', factor: 1 / 3600 },
+        { id: 'turn', label: '圈 (turn)', factor: 360 },
+        { id: 'mrad', label: '毫弧度 (mrad)', factor: 0.05729577951308232 }
+      ]
+    },
+    {
+      id: 'frequency',
+      label: '频率',
+      base: 'Hz',
+      units: [
+        { id: 'Hz', label: '赫兹 (Hz)', factor: 1 },
+        { id: 'kHz', label: '千赫兹 (kHz)', factor: 1000 },
+        { id: 'MHz', label: '兆赫兹 (MHz)', factor: 1000000 },
+        { id: 'GHz', label: '吉赫兹 (GHz)', factor: 1000000000 },
+        { id: 'THz', label: '太赫兹 (THz)', factor: 1000000000000 },
+        { id: 'rpm', label: '转/分 (rpm)', factor: 1 / 60 },
+        { id: 'rps', label: '转/秒 (rps)', factor: 1 }
+      ]
+    },
+    {
+      id: 'fuel',
+      label: '油耗',
+      base: 'L100km',
+      note: 'L/100km 与 mpg 为反比关系，已按常用换算处理。',
+      special: 'fuel',
+      units: [
+        { id: 'L100km', label: '升/百公里 (L/100km)' },
+        { id: 'kmL', label: '公里/升 (km/L)' },
+        { id: 'mpg_us', label: '英里/加仑 (US mpg)' },
+        { id: 'mpg_uk', label: '英里/加仑 (UK mpg)' }
       ]
     }
   ];
@@ -204,6 +320,14 @@
       if (unitId === 'k') return value - 273.15;
       return NaN;
     }
+    if (category.special === 'fuel') {
+      // base: L/100km
+      if (unitId === 'L100km') return value;
+      if (unitId === 'kmL') return value === 0 ? Infinity : 100 / value;
+      if (unitId === 'mpg_us') return value === 0 ? Infinity : 235.2145832947464 / value;
+      if (unitId === 'mpg_uk') return value === 0 ? Infinity : 282.48093633182237 / value;
+      return NaN;
+    }
     var unit = findUnit(category, unitId);
     if (!unit) return NaN;
     return value * unit.factor;
@@ -214,6 +338,13 @@
       if (unitId === 'c') return baseValue;
       if (unitId === 'f') return baseValue * 9 / 5 + 32;
       if (unitId === 'k') return baseValue + 273.15;
+      return NaN;
+    }
+    if (category.special === 'fuel') {
+      if (unitId === 'L100km') return baseValue;
+      if (unitId === 'kmL') return baseValue === 0 ? Infinity : 100 / baseValue;
+      if (unitId === 'mpg_us') return baseValue === 0 ? Infinity : 235.2145832947464 / baseValue;
+      if (unitId === 'mpg_uk') return baseValue === 0 ? Infinity : 282.48093633182237 / baseValue;
       return NaN;
     }
     var unit = findUnit(category, unitId);
@@ -271,7 +402,13 @@
 
     var actions = ui.el('div', 't-actions');
     actions.appendChild(ui.miniButton('查找', { icon: 'i-search', onClick: function () { TB.find(); } }));
-    actions.appendChild(ui.miniButton('示例', { icon: 'i-file', onClick: function () { var cat=findCategory(state.categoryId); valueInput.value = cat.id==='temperature'?'100':cat.id==='data'?'1024':'1'; state.value=valueInput.value; render(); } }));
+    actions.appendChild(ui.miniButton('示例', { icon: 'i-file', onClick: function () {
+      var cat = findCategory(state.categoryId);
+      var samples = { temperature: '100', data: '1024', datarate: '100', pressure: '101325', energy: '1', power: '1', force: '100', angle: '180', frequency: '60', fuel: '7.5', length: '1', mass: '1', area: '1', volume: '1', speed: '100', time: '3600' };
+      valueInput.value = samples[cat.id] || '1';
+      state.value = valueInput.value;
+      render();
+    } }));
     actions.appendChild(ui.miniButton('复制结果', { icon: 'i-copy', onClick: function () { ui.copyText(resultText()).then(function(ok){ ui.toast(ok?'已复制':'复制失败'); }); } }));
     actions.appendChild(ui.miniButton('清空', { icon: 'i-trash', danger: true, onClick: function () { valueInput.value = ''; state.value = ''; render(); valueInput.focus(); } }));
     toolbar.appendChild(actions);
@@ -370,14 +507,29 @@
     }
 
     function renderPresets() {
-      presets.textContent = '';
-      var cat = state.categoryId;
-      var vals = cat === 'temperature' ? ['0','25','100','-40'] : cat === 'data' ? ['1','1024','1048576'] : ['1','10','100','1000'];
-      vals.forEach(function(v){
-        var b = ui.miniButton(v, { onClick: function(){ valueInput.value = v; state.value = v; render(); } });
-        presets.appendChild(b);
-      });
-    }
+    presets.textContent = '';
+    var cat = state.categoryId;
+    var presetMap = {
+      temperature: ['0', '25', '100', '-40'],
+      data: ['1', '1024', '1048576', '1073741824'],
+      datarate: ['1', '100', '1024', '1000'],
+      pressure: ['1', '101325', '14.7', '1'],
+      energy: ['1', '1000', '3600', '1'],
+      power: ['1', '1000', '745.7', '1'],
+      force: ['1', '9.80665', '1000', '1'],
+      angle: ['1', '90', '180', '3.14159'],
+      frequency: ['50', '60', '1000', '2400'],
+      fuel: ['5', '7.5', '10', '30']
+    };
+    var vals = presetMap[cat] || ['1', '10', '100', '1000'];
+    // dedupe simple
+    var seen = {};
+    vals = vals.filter(function (v) { if (seen[v]) return false; seen[v] = true; return true; }).slice(0, 4);
+    vals.forEach(function (v) {
+      var b = ui.miniButton(v, { onClick: function () { valueInput.value = v; state.value = v; render(); } });
+      presets.appendChild(b);
+    });
+  }
 
     function render() {
       var cat = findCategory(state.categoryId);
@@ -483,9 +635,9 @@
     id: 'convert',
     group: '换算计算',
     title: '单位换算',
-    desc: '长度、质量、温度、面积、体积、速度、时间、数据存储与速率换算',
+    desc: '长度、质量、温度、面积、体积、速度、时间、数据、压力、能量、功率等换算',
     icon: 'i-shuffle',
-    keywords: ['convert', 'unit', 'length', 'weight', 'temperature', 'data', '换算', '单位'],
+    keywords: ['convert', 'unit', 'length', 'weight', 'temperature', 'data', 'pressure', 'energy', 'power', 'force', 'angle', 'frequency', 'fuel', '换算', '单位', '压力', '能量', '功率', '力', '角度', '频率', '油耗'],
     shortcuts: [
       { keys: ['Ctrl', 'Enter'], label: '重新计算' },
       { keys: ['Ctrl', 'F'], label: '聚焦输入' }

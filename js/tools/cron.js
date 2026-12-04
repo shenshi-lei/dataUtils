@@ -13,12 +13,63 @@
 
   var MONTH_NAMES = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
   var DOW_NAMES = ['周日','周一','周二','周三','周四','周五','周六','周日'];
+  var DOW_ALIASES = ['SUN','MON','TUE','WED','THU','FRI','SAT','SUN'];
+  var MON_ALIASES = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  var NICKNAMES = {
+    '@YEARLY': '0 0 1 1 *',
+    '@ANNUALLY': '0 0 1 1 *',
+    '@MONTHLY': '0 0 1 * *',
+    '@WEEKLY': '0 0 * * 0',
+    '@DAILY': '0 0 * * *',
+    '@MIDNIGHT': '0 0 * * *',
+    '@HOURLY': '0 * * * *'
+  };
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
 
-  function parseField(field, min, max, names) {
+  function lastDayOfMonth(year, month1to12) {
+    return new Date(year, month1to12, 0).getDate();
+  }
+
+  function parseToken(tok, min, max, names) {
+    var t = String(tok).trim();
+    if (names) {
+      var upper = t.toUpperCase();
+      for (var i = 0; i < names.length; i++) {
+        if (upper === names[i].toUpperCase()) return min + i;
+      }
+    }
+    if (!/^[-+]?\d+$/.test(t)) throw new Error('无效值: ' + tok);
+    var n = parseInt(t, 10);
+    if (max === 6 && min === 0 && n === 7) n = 0; // Sunday
+    if (n < min || n > max) throw new Error('值超出范围 [' + min + '-' + max + ']: ' + tok);
+    return n;
+  }
+
+  function parseField(field, min, max, names, opts) {
+    opts = opts || {};
     var raw = String(field).trim();
+    if (raw === '?' && opts.allowQuestion) return { any: true, values: null, raw: raw, question: true };
     if (raw === '*') return { any: true, values: null, raw: raw };
+    if (raw === 'L' && opts.allowLast) return { any: false, values: null, raw: raw, last: true };
+    if (opts.allowDom && /^LW$/i.test(raw)) return { any: false, values: null, raw: raw, lastWeekday: true };
+    if (opts.allowDom && /^(\d{1,2})W$/i.test(raw)) {
+      var wd = parseInt(raw.replace(/W/i, ''), 10);
+      if (wd < min || wd > max) throw new Error('值超出范围 [' + min + '-' + max + ']: ' + raw);
+      return { any: false, values: null, raw: raw, nearestWeekday: wd };
+    }
+    if (opts.allowDow && /^([0-7A-Z]{1,3})#([1-5])$/i.test(raw)) {
+      var m = raw.match(/^([0-7A-Z]{1,3})#([1-5])$/i);
+      var dow = parseToken(m[1], 0, 6, DOW_ALIASES);
+      var nth = parseInt(m[2], 10);
+      return { any: false, values: null, raw: raw, nthDow: { dow: dow, nth: nth } };
+    }
+    if (opts.allowDow && /^([0-7A-Z]{1,3})L$/i.test(raw)) {
+      var m2 = raw.match(/^([0-7A-Z]{1,3})L$/i);
+      var dow2 = parseToken(m2[1], 0, 6, DOW_ALIASES);
+      return { any: false, values: null, raw: raw, lastDow: dow2 };
+    }
+
     var allowed = {};
     var parts = raw.split(',');
     for (var p = 0; p < parts.length; p++) {
@@ -53,28 +104,13 @@
     return { any: false, values: values, raw: raw };
   }
 
-  function parseToken(tok, min, max, names) {
-    var t = String(tok).trim();
-    if (names) {
-      var upper = t.toUpperCase();
-      for (var i = 0; i < names.length; i++) {
-        if (upper === names[i].toUpperCase()) return min + i;
-      }
-    }
-    if (!/^[-+]?\d+$/.test(t)) throw new Error('无效值: ' + tok);
-    var n = parseInt(t, 10);
-    // allow 7 for Sunday in dow
-    if (max === 6 && min === 0 && n === 7) n = 0;
-    if (n < min || n > max) throw new Error('值超出范围 [' + min + '-' + max + ']: ' + tok);
-    return n;
-  }
-
-  var DOW_ALIASES = ['SUN','MON','TUE','WED','THU','FRI','SAT','SUN'];
-  var MON_ALIASES = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-
   function parseCron(expr) {
     var s = String(expr || '').trim().replace(/\s+/g, ' ');
     if (!s) throw new Error('请输入 cron 表达式');
+    var nick = NICKNAMES[s.toUpperCase()];
+    if (nick) {
+      s = nick;
+    }
     var parts = s.split(' ');
     var secField = null, minField, hourField, domField, monField, dowField;
     if (parts.length === 5) {
@@ -82,17 +118,17 @@
     } else if (parts.length === 6) {
       secField = parts[0]; minField = parts[1]; hourField = parts[2]; domField = parts[3]; monField = parts[4]; dowField = parts[5];
     } else {
-      throw new Error('支持 5 字段（分 时 日 月 周）或 6 字段（秒 分 时 日 月 周），当前为 ' + parts.length + ' 个字段');
+      throw new Error('支持 5 字段、6 字段（含秒）或 @daily/@hourly 等昵称，当前为 ' + parts.length + ' 个字段');
     }
 
     var sec = secField ? parseField(secField, 0, 59, null) : { any: false, values: [0], raw: '0' };
     var min = parseField(minField, 0, 59, null);
     var hour = parseField(hourField, 0, 23, null);
-    var dom = parseField(domField, 1, 31, null);
+    var dom = parseField(domField, 1, 31, null, { allowQuestion: true, allowLast: true, allowDom: true });
     var mon = parseField(monField, 1, 12, MON_ALIASES);
-    var dow = parseField(dowField, 0, 6, DOW_ALIASES);
+    var dow = parseField(dowField, 0, 6, DOW_ALIASES, { allowQuestion: true, allowLast: true, allowDow: true });
 
-    return { sec: sec, min: min, hour: hour, dom: dom, mon: mon, dow: dow, hasSec: !!secField, raw: s };
+    return { sec: sec, min: min, hour: hour, dom: dom, mon: mon, dow: dow, hasSec: !!secField, raw: s, normalized: [secField, minField, hourField, domField, monField, dowField].filter(function (x) { return x != null; }).join(' ') };
   }
 
   function valueSet(field) {
@@ -102,23 +138,62 @@
     return set;
   }
 
+  function dayMatches(d, field, mode) {
+    var y = d.getFullYear();
+    var m = d.getMonth() + 1;
+    var date = d.getDate();
+    var dow = d.getDay();
+    var last = lastDayOfMonth(y, m);
+    if (field.any) return true;
+    if (field.last) return mode === 'dom' ? date === last : dow === 6; // dom L, dow L treated as Saturday if used oddly
+    if (field.lastWeekday) {
+      var target = last;
+      var dt = new Date(y, m - 1, target);
+      var w = dt.getDay();
+      if (w === 6) target -= 1;
+      else if (w === 0) target -= 2;
+      return date === target;
+    }
+    if (field.nearestWeekday) {
+      var tgt = field.nearestWeekday;
+      if (tgt > last) tgt = last;
+      var cand = tgt;
+      var wd2 = new Date(y, m - 1, tgt).getDay();
+      if (wd2 === 6) cand = tgt === 1 ? 3 : tgt - 1;
+      else if (wd2 === 0) cand = tgt === last ? tgt - 2 : tgt + 1;
+      return date === cand;
+    }
+    if (field.nthDow) {
+      var wantDow = field.nthDow.dow;
+      var nth = field.nthDow.nth;
+      if (dow !== wantDow) return false;
+      return Math.floor((date - 1) / 7) + 1 === nth;
+    }
+    if (field.lastDow !== undefined) {
+      if (dow !== field.lastDow) return false;
+      return date + 7 > last;
+    }
+    var set = valueSet(field);
+    return !!(set && set[mode === 'dom' ? date : dow]);
+  }
+
   function matchDate(d, cron) {
     var secSet = valueSet(cron.sec);
     var minSet = valueSet(cron.min);
     var hourSet = valueSet(cron.hour);
-    var domSet = valueSet(cron.dom);
     var monSet = valueSet(cron.mon);
-    var dowSet = valueSet(cron.dow);
     if (secSet && !secSet[d.getSeconds()]) return false;
     if (minSet && !minSet[d.getMinutes()]) return false;
     if (hourSet && !hourSet[d.getHours()]) return false;
     if (monSet && !monSet[d.getMonth() + 1]) return false;
-    // DOM/DOW: if both restricted, either matches (vixie cron behavior)
-    var domOk = domSet ? !!domSet[d.getDate()] : true;
-    var dowOk = dowSet ? !!dowSet[d.getDay()] : true;
-    if (domSet && dowSet) return domOk || dowOk;
-    if (domSet) return domOk;
-    if (dowSet) return dowOk;
+
+    var domRestricted = !(cron.dom.any || cron.dom.question);
+    var dowRestricted = !(cron.dow.any || cron.dow.question);
+    var domOk = dayMatches(d, cron.dom, 'dom');
+    var dowOk = dayMatches(d, cron.dow, 'dow');
+    if (domRestricted && dowRestricted) return domOk || dowOk; // Vixie behavior
+    if (domRestricted) return domOk;
+    if (dowRestricted) return dowOk;
     return true;
   }
 
@@ -163,14 +238,19 @@
   }
 
   function describe(cron) {
-    function fieldDesc(field, unit, names) {
+    function fieldDesc(field, unit, names, special) {
       if (field.any) return '每' + unit;
-      if (field.values.length === 1) {
+      if (field.last) return '最后一个' + unit;
+      if (field.lastWeekday) return '最后一个工作日';
+      if (field.nearestWeekday) return '最接近 ' + field.nearestWeekday + ' 日的工作日';
+      if (field.nthDow) return '第' + field.nthDow.nth + '个' + (DOW_NAMES[field.nthDow.dow] || field.nthDow.dow);
+      if (field.lastDow !== undefined) return '最后一个' + (DOW_NAMES[field.lastDow] || field.lastDow);
+      if (field.values && field.values.length === 1) {
         var v = field.values[0];
         return unit + ' ' + (names ? names[v] || v : v);
       }
-      var vals = field.values.slice(0, 6).map(function (v) { return names ? (names[v] || v) : v; });
-      return unit + ' ' + vals.join(',') + (field.values.length > 6 ? ' 等' + field.values.length + '个值' : '');
+      var vals = (field.values || []).slice(0, 6).map(function (v) { return names ? (names[v] || v) : v; });
+      return unit + ' ' + vals.join(',') + ((field.values || []).length > 6 ? ' 等' + field.values.length + '个值' : '');
     }
     var parts = [];
     parts.push(fieldDesc(cron.mon, '月份', MONTH_NAMES));
@@ -179,6 +259,9 @@
     parts.push(fieldDesc(cron.hour, '小时', null));
     parts.push(fieldDesc(cron.min, '分钟', null));
     if (cron.hasSec) parts.push(fieldDesc(cron.sec, '秒', null));
+    var domRestricted = !(cron.dom.any || cron.dom.question);
+    var dowRestricted = !(cron.dow.any || cron.dow.question);
+    if (domRestricted && dowRestricted) parts.push('日期与星期按“任一匹配”规则');
     return parts.join('；');
   }
 
@@ -188,22 +271,22 @@
 
   function build() {
     var root = ui.el('section', 't-page');
-    root.appendChild(ui.head({ icon: 'i-clock', title: 'Cron 解析', desc: '解析 5/6 字段 Cron 表达式，显示可读说明与未来执行时间。纯本地计算，不执行任务。', search: true }));
+    root.appendChild(ui.head({ icon: 'i-clock', title: 'Cron 解析', desc: '解析 5/6 字段 Cron 表达式，支持昵称、L/W/#/ ? 等常见扩展语法，显示可读说明与未来执行时间。纯本地计算。', search: true }));
 
     var toolbar = ui.el('div', 't-toolbar');
     var options = ui.el('div', 't-options');
     var countSelect = ui.el('select', 't-select');
     countSelect.setAttribute('aria-label', '预览次数');
-    [5,10,20].forEach(function (n) { var o = ui.el('option', '', n + ' 次'); o.value = String(n); if(n===10) o.selected=true; countSelect.appendChild(o); });
+    [5,10,20,30].forEach(function (n) { var o = ui.el('option', '', n + ' 次'); o.value = String(n); if(n===10) o.selected=true; countSelect.appendChild(o); });
     options.appendChild(ui.field('预览次数', countSelect));
     toolbar.appendChild(options);
     var actions = ui.el('div', 't-actions');
     actions.appendChild(ui.miniButton('查找', { icon: 'i-search', onClick: function () { TB.find(); } }));
     var presetSel = ui.el('select', 't-select');
-    [['预设',''],['每5分钟','*/5 * * * *'],['工作日9-18点每5分','*/5 9-18 * * 1-5'],['每天0点','0 0 * * *'],['每周一9点','0 9 * * 1'],['每月1日0点','0 0 1 * *']].forEach(function(p){ var o=ui.el('option','',p[0]); o.value=p[1]; presetSel.appendChild(o); });
+    [['预设',''],['每5分钟','*/5 * * * *'],['工作日9-18点每5分','*/5 9-18 * * 1-5'],['每天0点','0 0 * * *'],['每周一9点','0 9 * * 1'],['每月1日0点','0 0 1 * *'],['每月最后一天 23:30','30 23 L * *'],['每月最后一个工作日 18:00','0 18 LW * *'],['每月第2个周五 9:00','0 9 * * 5#2'],['每小时 @hourly','@hourly']].forEach(function(p){ var o=ui.el('option','',p[0]); o.value=p[1]; presetSel.appendChild(o); });
     presetSel.addEventListener('change', function(){ if(presetSel.value){ input.value = presetSel.value; render(); } });
     actions.appendChild(presetSel);
-    actions.appendChild(ui.miniButton('示例', { icon: 'i-file', onClick: function () { input.value = '*/5 9-18 * * 1-5'; render(); } }));
+    actions.appendChild(ui.miniButton('示例', { icon: 'i-file', onClick: function () { input.value = '30 23 L * *'; render(); } }));
     actions.appendChild(ui.miniButton('清空', { icon: 'i-trash', danger: true, onClick: function () { input.value = ''; render(); input.focus(); } }));
     toolbar.appendChild(actions);
     root.appendChild(toolbar);
@@ -217,7 +300,7 @@
     input.type = 'text';
     input.placeholder = '例如 */5 * * * * 或 0 9 * * 1-5';
     input.setAttribute('aria-label', 'Cron 表达式');
-    leftBody.appendChild(ui.field('表达式', input, '支持 5 字段（分 时 日 月 周）或 6 字段（秒 分 时 日 月 周）'));
+    leftBody.appendChild(ui.field('表达式', input, '支持 5 字段、6 字段（含秒）、@昵称，以及 L / W / # / ? 等常见扩展'));
 
     var presets = ui.el('div', 't-inline');
     presets.style.flexWrap = 'wrap';
@@ -225,8 +308,9 @@
       ['* * * * *', '每分钟'],
       ['0 * * * *', '每小时'],
       ['0 9 * * 1-5', '工作日 9:00'],
-      ['0 0 1 * *', '每月1日'],
-      ['0 0 * * 0', '每周日']
+      ['0 0 L * *', '月末 0:00'],
+      ['0 9 * * 1#1', '每月第1个周一'],
+      ['@daily', '@daily']
     ].forEach(function (p) {
       var b = ui.el('button', 'btn btn-ghost btn-sm', p[1]);
       b.type = 'button'; b.title = p[0];
@@ -239,6 +323,10 @@
     leftBody.appendChild(errorBox);
     var descBox = ui.el('div', 't-note');
     leftBody.appendChild(descBox);
+    var syntaxNote = ui.el('div', 't-note');
+    syntaxNote.appendChild(ui.icon('i-clock'));
+    syntaxNote.appendChild(ui.el('span', '', '支持：* , - / ，月份/星期英文缩写，?（占位），L（最后一天/最后一个星期X），W（最近工作日），#（第N个星期X），以及 @yearly/@monthly/@weekly/@daily/@hourly。'));
+    leftBody.appendChild(syntaxNote);
     left.appendChild(leftBody);
 
     var right = ui.el('section', 't-col');
@@ -253,7 +341,7 @@
     rightBody.appendChild(meta);
     var cronNote = ui.el('div', 't-note');
     cronNote.appendChild(ui.icon('i-clock'));
-    cronNote.appendChild(ui.el('span', '', '本地时区计算。支持 5 字段或 6 字段（含秒）Cron；复杂规则请以实际调度器为准。'));
+    cronNote.appendChild(ui.el('span', '', '本地时区计算。已支持常见扩展语法，但不同调度器（Quartz/Linux/Vercel 等）细节可能不同，请以目标平台为准。'));
     rightBody.appendChild(cronNote);
     right.appendChild(rightBody);
 
@@ -307,6 +395,9 @@
       meta.appendChild(ui.el('span', 't-stat', '基准时间: ' + fmtDate(now)));
       meta.appendChild(ui.el('span', 't-stat', cron.hasSec ? '6 字段（含秒）' : '5 字段'));
       meta.appendChild(ui.el('span', 't-stat', '已计算: ' + out.results.length + ' 次'));
+      if (cron.normalized && cron.normalized !== raw) {
+        meta.appendChild(ui.el('span', 't-stat', '规范化: ' + cron.normalized));
+      }
     }
 
     input.addEventListener('input', ui.debounce(render, 150));
@@ -327,9 +418,9 @@
     id: 'cron',
     group: '换算计算',
     title: 'Cron 解析',
-    desc: '解析 Cron 表达式，显示可读说明与未来执行时间',
+    desc: '解析 Cron 表达式，支持昵称/L/W/#/?，显示未来执行时间',
     icon: 'i-clock',
-    keywords: ['cron', 'schedule', '定时', '计划任务'],
+    keywords: ['cron', 'schedule', '定时', '计划任务', 'quartz', '@daily', 'L', 'W', '#'],
     shortcuts: [{ keys: ['Ctrl', 'F'], label: '聚焦输入' }],
     run: function () { if (instance) instance.run(); },
     find: function () { if (instance) return instance.find(); return false; },

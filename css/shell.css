@@ -49,6 +49,78 @@
   -webkit-backdrop-filter: blur(16px) saturate(106%);
 }
 
+/* 侧边栏：顶部品牌 → 中部工具列表 → 底部控制 */
+.sidebar-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 6px 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-brand .brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.sidebar-brand-text { min-width: 0; }
+.sidebar-brand h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 680;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.sidebar-brand p {
+  margin: 2px 0 0;
+  max-width: 150px;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-nav {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 5px 2px;
+  border-top: 1px solid var(--border);
+}
+.sidebar-shortcuts { gap: 5px 8px; }
+.sidebar-shortcuts .shortcut { font-size: 10px; }
+.sidebar-shortcuts kbd { min-width: 16px; height: 16px; font-size: 9px; }
+.sidebar-foot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sidebar-foot-row .privacy-note { font-size: 10.5px; padding: 5px 8px; }
+.sidebar-foot .icon-btn { width: 34px; height: 34px; border-radius: 9px; }
+.sidebar-foot-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--faint);
+}
+
 .sidebar-scroll {
   flex: 1;
   min-height: 0;
@@ -774,12 +846,42 @@
     padding: 6px;
     overflow: visible;
   }
+  .sidebar-brand {
+    border-bottom: 0;
+    margin: 0;
+    padding: 4px 8px;
+  }
+  .sidebar-brand p { display: none; }
+  .sidebar-nav {
+    width: 100%;
+    flex: none;
+    min-height: 0;
+    align-self: flex-start;
+  }
+  .sidebar-foot {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 6px 8px;
+    border-top: 0;
+  }
+  .sidebar-shortcuts {
+    flex: 1 1 100%;
+    max-height: 18px;
+    overflow: hidden;
+  }
   .sidebar-scroll {
-    overflow: visible;
+    overflow-x: auto;
+    overflow-y: hidden;
     flex: none;
     width: 100%;
     padding-right: 0;
+    scrollbar-width: none;
   }
+  .sidebar-scroll::-webkit-scrollbar { display: none; }
 
   .nav-search {
     width: 100%;
@@ -788,14 +890,14 @@
 
   .nav {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 4px;
-    width: auto;
+    width: max-content;
   }
 
   .nav-group {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 4px;
   }
 
@@ -803,6 +905,7 @@
 
   .nav-item {
     width: auto;
+    flex: none;
     padding: 6px 11px;
     white-space: nowrap;
   }
