@@ -104,14 +104,25 @@
 .sidebar-shortcuts { gap: 5px 8px; }
 .sidebar-shortcuts .shortcut { font-size: 10px; }
 .sidebar-shortcuts kbd { min-width: 16px; height: 16px; font-size: 9px; }
-.sidebar-foot-row {
+.sidebar-foot-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
-.sidebar-foot-row .privacy-note { font-size: 10.5px; padding: 5px 8px; }
-.sidebar-foot .icon-btn { width: 34px; height: 34px; border-radius: 9px; }
+.sidebar-foot-actions .icon-btn,
+.sidebar-foot-actions .history-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.sidebar-foot-actions .history-btn .icon { width: 15px; height: 15px; }
+.sidebar-local {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sidebar-local .icon { width: 11px; height: 11px; color: var(--success); }
 .sidebar-foot-meta {
   display: flex;
   align-items: center;

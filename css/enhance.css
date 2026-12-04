@@ -359,8 +359,8 @@ html[data-theme="dark"] .seg-btn.is-active {
 
 .app-find {
   position: fixed;
-  top: 88px;
-  right: 30px;
+  top: 14px;
+  right: 18px;
   z-index: 60;
   width: min(520px, calc(100% - 60px));
   padding: 8px;
@@ -1981,6 +1981,13 @@ textarea.text-mirror-source {
   background: var(--accent-soft);
 }
 .diff-hunk-btn .icon { width: 11px; height: 11px; }
+/* 保持 18px 视觉尺寸，但把命中区域扩大到约 34px，方便触控 */
+.diff-hunk-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
 .diff-actions.is-left .diff-hunk-btn { right: 1px; }
 .diff-actions.is-right .diff-hunk-btn { left: 1px; }
 

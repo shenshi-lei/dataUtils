@@ -120,27 +120,6 @@ html[data-theme="dark"] body::after {
   100% { transform: translateY(100vh); opacity: 0; }
 }
 
-/* Visible version badge */
-.app::after {
-  content: "PREMIUM · v3";
-  position: fixed;
-  right: 18px;
-  bottom: 14px;
-  z-index: 999;
-  padding: 7px 12px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.14em;
-  color: var(--accent-ink);
-  background: color-mix(in srgb, var(--panel-raised) 78%, transparent);
-  border: 1px solid var(--accent-line);
-  box-shadow: 0 0 0 1px rgba(34,211,238,0.1), 0 0 20px -6px rgba(34,211,238,0.45), 0 10px 28px -14px rgba(0,0,0,0.3);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  pointer-events: none;
-}
-
 /* ====== Shell ====== */
 .app {
   max-width: 1800px !important;
@@ -932,74 +911,16 @@ body.cmdref-fs-active { overflow: hidden !important; }
   .cmdref-card.is-fullscreen, .cmdref-card.is-fullscreen.is-closing, .cmdref-fs-overlay { animation: none !important; transition: none !important; }
 }
 
-/* Cmdref language selector */
-.cmdref-lang-select {
-  appearance: none; -webkit-appearance: none;
-  padding: 0 30px 0 10px;
-  height: 32px;
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-  background: color-mix(in srgb, var(--panel-soft) 62%, transparent);
-  color: var(--text);
-  font: 500 12px/1 var(--font-ui, system-ui, sans-serif);
-  cursor: pointer;
-  outline: none;
-  transition: all .18s ease;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 9px) calc(50% - 2px);
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-}
-.cmdref-lang-select:hover {
-  border-color: color-mix(in srgb, var(--accent-line) 55%, transparent);
-  background-color: color-mix(in srgb, var(--accent-soft) 45%, transparent);
-}
-.cmdref-lang-select:focus-visible {
-  border-color: rgba(34,211,238,0.45);
-  box-shadow: 0 0 0 3px rgba(34,211,238,0.12);
-}
-.cmdref-lang-select option { background: var(--panel-raised, #0f172a); color: var(--text); }
-.cmdref-block-head .cmdref-block-actions { display: inline-flex; align-items: center; gap: 8px; }
 
 /* =========================================================
    ScrollHUD - minimal instrument scroll indicator
    ========================================================= */
-.scrollhud {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 36px;
-  height: 100%;
-  pointer-events: none;
-  z-index: 45;
-  opacity: 0;
-  transition: opacity .25s ease;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 0;
-  box-sizing: border-box;
-  will-change: transform;
-}
 .scrollhud.is-root {
   position: fixed;
   top: 0;
   right: 4px;
   height: 100vh;
   z-index: 1200;
-}
-.scrollhud.is-active { opacity: 0.0; }
-.scrollhud.is-active.is-visible,
-.scrollhud.is-active:hover,
-.scrollhud.is-active:focus-within { opacity: 1; }
-.scrollhud-track {
-  position: relative;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 40px;
-  display: flex;
-  justify-content: center;
-  pointer-events: auto;
 }
 .scrollhud-track::before {
   content: "";
@@ -1040,37 +961,7 @@ body.cmdref-fs-active { overflow: hidden !important; }
 }
 .scrollhud-cursor-icon { width: 16px; height: 16px; display: inline-flex; pointer-events: none; }
 .scrollhud-cursor-icon svg { width: 16px; height: 16px; display: block; }
-.scrollhud-arrow {
-  width: 24px; height: 24px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: color-mix(in srgb, var(--muted) 75%, transparent);
-  display: inline-flex; align-items: center; justify-content: center;
-  padding: 0;
-  pointer-events: auto;
-  cursor: pointer;
-  opacity: 0;
-  transform: translateY(0);
-  transition: all .2s ease;
-}
-.scrollhud-arrow svg { width: 14px; height: 14px; display: block; }
-.scrollhud.is-visible .scrollhud-arrow:not(.is-disabled),
-.scrollhud:hover .scrollhud-arrow:not(.is-disabled) { opacity: 0.75; }
-.scrollhud-arrow:hover:not(.is-disabled) {
-  opacity: 1 !important;
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent-line) 35%, transparent);
-  background: color-mix(in srgb, var(--accent-soft) 20%, transparent);
-}
-.scrollhud-arrow.is-disabled { opacity: 0 !important; pointer-events: none; }
-.scrollhud-arrow-up { margin-bottom: 2px; }
-.scrollhud-arrow-down { margin-top: 2px; }
 
-/* ScrollHUD no longer shifts content width to avoid layout jitter */
-@media (prefers-reduced-motion: reduce) {
-  .scrollhud, .scrollhud-cursor, .scrollhud-arrow { transition: none !important; }
-}
 
 /* Cmdref language selector */
 .cmdref-lang-select {
@@ -1395,4 +1286,32 @@ html[data-theme="light"] .scrollhud-dot {
 @media (max-width: 980px) {
   .t-cols { grid-template-columns: 1fr !important; }
   .t-toolbar { padding: 10px 12px !important; }
+}
+
+/* ---------- 弹层保持不透明：查找条 / 自动补全 / 弹窗 / 提示 ---------- */
+.app-find,
+.sql-complete,
+.t-modal-dialog {
+  background: var(--panel-solid) !important;
+}
+.toast { background: var(--toast-bg) !important; }
+.app-find,
+.sql-complete,
+.t-modal-dialog,
+.toast {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 系统开启「减少动态效果」时，关闭动画与模糊，降低低端机负担 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .app-find, .toast, .topbar, .sidebar, .panel, .toolbar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }

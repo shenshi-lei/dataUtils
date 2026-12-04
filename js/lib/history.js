@@ -52,6 +52,7 @@
     this.limit = options.limit || LIMIT;
     this.charLimit = options.charLimit || CHAR_LIMIT;
     this.onChange = typeof options.onChange === 'function' ? options.onChange : null;
+    this.listeners = [];
     this.undoStack = [];
     this.redoStack = [];
     this.chars = 0;
@@ -252,6 +253,20 @@
 
   TextHistory.prototype.notify = function () {
     if (this.onChange) this.onChange(this);
+    for (var i = 0; i < this.listeners.length; i++) {
+      try { this.listeners[i](this); } catch (err) { /* 单个监听器失败不影响其它 */ }
+    }
+  };
+
+  /* 订阅状态变化，避免用轮询刷新撤销按钮；返回取消订阅函数 */
+  TextHistory.prototype.subscribe = function (fn) {
+    if (typeof fn !== 'function') return function () {};
+    var list = this.listeners;
+    list.push(fn);
+    return function () {
+      var index = list.indexOf(fn);
+      if (index !== -1) list.splice(index, 1);
+    };
   };
 
   TextHistory.prototype.destroy = function () {

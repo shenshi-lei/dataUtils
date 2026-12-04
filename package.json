@@ -1,0 +1,8 @@
+{
+  "name": "datautils",
+  "private": true,
+  "description": "纯前端离线开发者工具箱",
+  "scripts": {
+    "check": "node scripts/check.js"
+  }
+}

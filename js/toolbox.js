@@ -113,6 +113,8 @@
       history.onChange = function (stack) {
         if (typeof original === 'function') original(stack);
         syncHistoryButtons();
+        var tool = tools[active];
+        if (tool && tool.__historyButtons && tool.__historyButtons.sync) tool.__historyButtons.sync();
       };
     }
 
@@ -242,14 +244,17 @@
       if (!stack.redo()) toast('没有可重做的操作');
     });
 
+    var unsubscribe = null;
     if (input && root.TextHistory) {
       var attached = bindHistory(input);
-      if (attached) attached.onChange = function () { sync(); syncHistoryButtons(); };
+      if (attached) {
+        if (attached.subscribe) unsubscribe = attached.subscribe(function () { sync(); syncHistoryButtons(); });
+        else attached.onChange = function () { sync(); syncHistoryButtons(); };
+      }
     }
 
-    /* 输入与撤销都会改变可用状态，用轻量轮询兜住所有入口 */
-    var timer = setInterval(sync, 400);
-    group.__stopSync = function () { clearInterval(timer); };
+    /* 事件驱动，不再用定时轮询刷新按钮状态 */
+    group.__stopSync = function () { if (unsubscribe) unsubscribe(); };
 
     group.appendChild(undoBtn);
     group.appendChild(redoBtn);
@@ -332,46 +337,12 @@
 
   /* ---------------- 通用 UI 组件 ---------------- */
 
-  function head(options) {
-    options = options || {};
-    var wrap = el('header', 'view-head');
-    var left = el('div');
-
-    var title = el('h2', 'view-title');
-    if (options.icon) title.appendChild(icon(options.icon));
-    title.appendChild(document.createTextNode(options.title || ''));
-    left.appendChild(title);
-
-    if (options.desc) left.appendChild(el('p', 'view-desc', options.desc));
-
-    wrap.appendChild(left);
-
-    var right = el('div', 'view-head-actions');
-
-    if (options.tag !== false) {
-      var tag = el('span', 'view-tag');
-      tag.appendChild(icon('i-lock'));
-      tag.appendChild(document.createTextNode(options.tag || '本地计算'));
-      right.appendChild(tag);
-    }
-
-    /* 每个页签右上角都有一个「查找」，Ctrl+F 是同一个入口 */
-    if (options.search !== false) {
-      var findBtn = el('button', 'mini mini-find view-find-btn');
-      findBtn.type = 'button';
-      findBtn.title = '在当前页签查找 / 替换 (Ctrl+F)';
-      findBtn.setAttribute('aria-label', '在当前页签查找');
-      findBtn.appendChild(icon('i-search'));
-      findBtn.appendChild(document.createTextNode('查找'));
-      findBtn.addEventListener('click', function () {
-        globalFind();
-      });
-      right.appendChild(findBtn);
-    }
-
-    wrap.appendChild(right);
-
-    return wrap;
+  function head() {
+    /* 页面标题 / 说明 / 右侧操作行已不再显示：标题与说明在侧边栏品牌区，
+       查找与撤销 / 重做在侧边栏底部。返回不可见占位节点，保持工具既有调用不变。 */
+    var ghost = el('div', 'view-head-ghost');
+    ghost.hidden = true;
+    return ghost;
   }
 
   function colHead(title, options) {
@@ -558,7 +529,27 @@
 
   function register(def) {
     if (!def || !def.id) throw new Error('Toolbox.register 需要一个 id');
-    if (tools[def.id]) throw new Error('工具 id 重复：' + def.id);
+
+    /* 清单先注册占位元数据，工具脚本加载完成后再把实现合并进来 */
+    var existing = tools[def.id];
+    if (existing) {
+      if (def.group) existing.group = def.group;
+      if (def.title) existing.title = def.title;
+      if (def.desc) existing.desc = def.desc;
+      if (def.icon) existing.icon = def.icon;
+      if (def.keywords) existing.keywords = def.keywords;
+      if (def.shortcuts) existing.shortcuts = def.shortcuts;
+      if (def.staticEl) existing.staticEl = def.staticEl;
+      if (typeof def.mount === 'function') existing.mount = def.mount;
+      if (typeof def.run === 'function') existing.run = def.run;
+      if (typeof def.find === 'function') existing.find = def.find;
+      if (typeof def.show === 'function') existing.show = def.show;
+      if (typeof def.hide === 'function') existing.hide = def.hide;
+      if (typeof def.destroy === 'function') existing.destroy = def.destroy;
+      existing.loaded = true;
+      if (groups.indexOf(existing.group) === -1) groups.push(existing.group);
+      return existing;
+    }
 
     var tool = {
       id: def.id,
@@ -574,7 +565,13 @@
       find: typeof def.find === 'function' ? def.find : null,
       show: typeof def.show === 'function' ? def.show : null,
       hide: typeof def.hide === 'function' ? def.hide : null,
-      destroy: typeof def.destroy === 'function' ? def.destroy : null
+      destroy: typeof def.destroy === 'function' ? def.destroy : null,
+      lazy: !!def.lazy,
+      file: def.file || '',
+      extra: def.extra || null,
+      loaded: !def.lazy,
+      loading: false,
+      waiters: null
     };
 
     tools[tool.id] = tool;
@@ -582,6 +579,75 @@
     if (groups.indexOf(tool.group) === -1) groups.push(tool.group);
 
     return tool;
+  }
+
+  /* 用清单注册所有工具的元数据，脚本等首次打开时再加载 */
+  function registerManifest() {
+    var list = root.TOOLBOX_MANIFEST;
+    if (!list || !list.length) return;
+
+    list.forEach(function (item) {
+      if (!item || !item.id) return;
+      register({
+        id: item.id,
+        group: item.group,
+        title: item.title,
+        desc: item.desc,
+        icon: item.icon,
+        keywords: item.keywords,
+        shortcuts: item.shortcuts,
+        lazy: true,
+        file: item.file,
+        extra: item.extra
+      });
+    });
+  }
+
+  function loadTool(tool, done) {
+    if (tool.loaded) { done(true); return; }
+    if (tool.loading) {
+      if (!tool.waiters) tool.waiters = [];
+      tool.waiters.push(done);
+      return;
+    }
+
+    tool.loading = true;
+    tool.waiters = [done];
+
+    var queue = (tool.extra || []).concat([tool.file]);
+    var index = 0;
+
+    function finish(ok) {
+      tool.loading = false;
+      var waiters = tool.waiters || [];
+      tool.waiters = null;
+      waiters.forEach(function (fn) {
+        try { fn(ok); } catch (err) { /* 忽略单个回调异常 */ }
+      });
+    }
+
+    function next() {
+      if (index >= queue.length) {
+        tool.loaded = true;
+        finish(true);
+        return;
+      }
+      var src = queue[index++];
+      if (!src) { next(); return; }
+
+      var version = root.TOOLBOX_ASSET_VERSION || '1';
+      var script = document.createElement('script');
+      script.src = src + (src.indexOf('?') === -1 ? '?v=' + version : '');
+      script.async = false;
+      script.onload = next;
+      script.onerror = function () {
+        if (root.console && console.error) console.error('[toolbox] 工具脚本加载失败', src);
+        finish(false);
+      };
+      document.head.appendChild(script);
+    }
+
+    next();
   }
 
   function isActive(id) {
@@ -716,30 +782,28 @@
     injectHistoryButtons(tool, section);
   }
 
+  /* 只重置当前视图和其中已知的滚动容器，避免遍历整页 DOM */
   function resetViewScroll() {
-    var reset = function () {
-      try { root.scrollTo({ top: 0, left: 0, behavior: 'auto' }); } catch (err) { /* ignore */ }
-      try {
-        var se = document.scrollingElement;
-        if (se) { se.scrollTop = 0; se.scrollLeft = 0; }
-      } catch (err2) { /* ignore */ }
-      if (document.documentElement) { document.documentElement.scrollTop = 0; document.documentElement.scrollLeft = 0; }
-      if (document.body) { document.body.scrollTop = 0; document.body.scrollLeft = 0; }
+    try { root.scrollTo({ top: 0, left: 0, behavior: 'auto' }); } catch (err) { /* ignore */ }
 
-      var all = document.getElementsByTagName('*');
-      for (var i = 0; i < all.length; i++) {
-        var node = all[i];
-        if (node.closest && node.closest('.sidebar')) continue;
-        if (node.scrollTop) node.scrollTop = 0;
-        if (node.scrollLeft) node.scrollLeft = 0;
-      }
-    };
+    var se = document.scrollingElement;
+    if (se) { se.scrollTop = 0; se.scrollLeft = 0; }
 
-    reset();
-    root.requestAnimationFrame(reset);
-    setTimeout(reset, 60);
-    setTimeout(reset, 180);
-    setTimeout(reset, 400);
+    var view = viewOf(tools[active]);
+    if (!view) return;
+
+    view.scrollTop = 0;
+    view.scrollLeft = 0;
+
+    var scrollers = view.querySelectorAll(
+      '.t-page-diff, .t-scroll, .editor, .output, .output-scroll, .np-views, .np-editor, .np-scroll, ' +
+      '.code-view-body, .cmdref-body, .diff-view, .sqlref-list, .dd-body, .cr-list, .t-col-body'
+    );
+    for (var i = 0; i < scrollers.length; i++) {
+      var node = scrollers[i];
+      if (node.scrollTop) node.scrollTop = 0;
+      if (node.scrollLeft) node.scrollLeft = 0;
+    }
   }
 
   function activate(id, options) {
@@ -747,6 +811,15 @@
     var target = tools[id] ? id : DEFAULT_VIEW;
     var tool = tools[target];
     if (!tool) return;
+
+    /* 首次打开某个工具时才加载它的脚本 */
+    if (tool.lazy && !tool.loaded) {
+      loadTool(tool, function (ok) {
+        if (ok) activate(target, options);
+        else toast('工具加载失败：' + tool.title);
+      });
+      return;
+    }
 
     var previous = active;
 
@@ -766,13 +839,7 @@
     active = target;
 
     var view = ensureView(tool);
-    if (previous !== target) resetViewScroll();
-    if (view) {
-      view.scrollTop = 0;
-      view.hidden = false;
-      view.scrollTop = 0;
-    }
-    if (previous !== target) resetViewScroll();
+    if (view) view.hidden = false;
 
     if (tool.show) {
       try {
@@ -784,8 +851,7 @@
 
     if (previous !== target) {
       resetViewScroll();
-      root.requestAnimationFrame(function () { resetViewScroll(); });
-      setTimeout(function () { resetViewScroll(); }, 120);
+      root.requestAnimationFrame(resetViewScroll);
     }
 
     if (tool.__historyButtons && tool.__historyButtons.sync) tool.__historyButtons.sync();
@@ -1022,16 +1088,29 @@
     if (root.Finder && root.Finder.runOverride()) return true;
 
     var tool = tools[active];
+    var view = viewOf(tool);
+    var handled = false;
+
     if (tool && typeof tool.find === 'function') {
       try {
-        if (tool.find(options) !== false) return true;
+        handled = tool.find(options) !== false;
       } catch (error) {
         if (root.console && console.error) console.error('[toolbox] find 失败', error);
       }
     }
 
-    /* 兜底：在激活视图里找第一个可见 textarea / input 挂一个临时查找条 */
-    var view = viewOf(tool);
+    /* 有些工具的 find 只是聚焦 / 选中输入框，没有真正打开查找条；
+       只有出现可见查找条才算处理，否则继续走通用查找。 */
+    if (handled && view) {
+      var visibleBar = view.querySelector('.app-find:not([hidden])');
+      if (visibleBar) {
+        var generic = view.__genericFinder;
+        if (generic && generic.bar === visibleBar) generic.show(options.replace);
+        return true;
+      }
+    }
+
+    /* 兜底：在激活视图里找第一个可见 textarea / input 挂一个查找条 */
     var host = null;
 
     if (view) {
@@ -1050,10 +1129,14 @@
     }
 
     if (root.Finder) {
-      var controller = root.Finder.attach(view || byId('content'), {
-        targets: [host],
-        label: tool ? tool.title : '查找'
-      });
+      var controller = view && view.__genericFinder;
+      if (!controller) {
+        controller = root.Finder.attach(view || byId('content'), {
+          targets: [host],
+          label: tool ? tool.title : '查找'
+        });
+        if (view) view.__genericFinder = controller;
+      }
       controller.show(options.replace);
       return true;
     }
@@ -1084,12 +1167,15 @@
     dom.subtitle = byId('brandSubtitle');
     dom.undoBtn = byId('undoAllBtn');
     dom.redoBtn = byId('redoAllBtn');
+    dom.findBtn = byId('globalFindBtn');
 
     if (!dom.nav || !dom.host) return;
 
     if (dom.undoBtn) dom.undoBtn.addEventListener('click', undoActive);
     if (dom.redoBtn) dom.redoBtn.addEventListener('click', redoActive);
+    if (dom.findBtn) dom.findBtn.addEventListener('click', function () { globalFind(); });
 
+    registerManifest();
     renderNav();
     dom.nav.addEventListener('click', onNavClick);
 

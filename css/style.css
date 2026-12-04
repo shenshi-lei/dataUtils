@@ -110,7 +110,7 @@ html[data-theme="dark"] {
   --depth-5: #c4b5fd;
   --depth-6: #bef264;
   --depth-7: #fda4af;
-  --toast-bg: rgba(15, 23, 42, 0.94);
+  --toast-bg: #0f172a;
   --toast-text: #f1f5f9;
   --toast-icon: #34d399;
   --find-bg: rgba(250, 204, 21, 0.2);

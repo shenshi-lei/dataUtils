@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="纯前端、离线的开发者工具集：JSON 格式化、MD5/哈希、AES 加解密、Base64/URL 编码、SQL 美化、时间戳转换、JWT 解析、UUID 生成、正则测试与进制转换，数据不会上传。">
   <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <!-- 只禁止联网与插件，不影响 file:// 下的脚本 / 样式加载 -->
+  <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; connect-src 'none'; form-action 'none'">
   <title>开发工具箱 · JSON / 加解密 / SQL / 时间戳</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235b5bd6'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' fill='white' text-anchor='middle'%3E%7B%7D%3C/text%3E%3C/svg%3E">
   <script>
@@ -16,10 +19,10 @@
       } catch (e) { /* 忽略存储异常 */ }
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=38">
-  <link rel="stylesheet" href="css/shell.css?v=40">
-  <link rel="stylesheet" href="css/enhance.css?v=46">
-  <link rel="stylesheet" href="css/premium.css?v=32">
+  <link rel="stylesheet" href="css/style.css?v=39">
+  <link rel="stylesheet" href="css/shell.css?v=41">
+  <link rel="stylesheet" href="css/enhance.css?v=47">
+  <link rel="stylesheet" href="css/premium.css?v=35">
 </head>
 <body>
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -85,15 +88,15 @@
         </div>
         <div class="sidebar-foot">
           <div class="footer-hints sidebar-shortcuts" id="footerHints"></div>
-          <div class="sidebar-foot-row">
-            <span class="privacy-note"><svg class="icon"><use href="#i-lock"></use></svg>本地处理</span>
+          <div class="sidebar-foot-actions">
+            <span class="sidebar-local"><svg class="icon"><use href="#i-lock"></use></svg>本地处理 · 离线可用</span>
             <button class="icon-btn" id="themeToggle" type="button" title="切换主题" aria-label="切换明暗主题">
               <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
               <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
             </button>
           </div>
           <div class="sidebar-foot-meta">
-            <span>纯前端 · 离线可用</span>
+            <span>开发工具箱</span>
             <span class="footer-version">v2.0</span>
           </div>
         </div>
@@ -320,57 +323,28 @@
     <span id="toastText"></span>
   </div>
 
-  <script src="js/json-tools.js?v=10"></script>
-  <script src="js/lib/text-mirror.js?v=10"></script>
-  <script src="js/lib/syntax.js?v=10"></script>
-  <script src="js/lib/history.js?v=10"></script>
-  <script src="js/lib/sql-dialects.js?v=10"></script>
-  <script src="js/lib/sql-lint.js?v=10"></script>
-  <script src="js/lib/completer.js?v=10"></script>
-  <script src="js/lib/codeview.js?v=10"></script>
-  <script src="js/lib/finder.js?v=10"></script>
-  <script src="js/lib/scrollhud.js?v=14"></script>
-  <script src="js/toolbox.js?v=22"></script>
-  <script src="js/lib/bytes.js?v=10"></script>
-  <script src="js/lib/md5.js?v=10"></script>
-  <script src="js/lib/date-format.js?v=10"></script>
-  <script src="js/lib/sql-format.js?v=10"></script>
-  <script src="js/lib/webcrypto.js?v=10"></script>
-  <script src="js/lib/radix.js?v=10"></script>
-  <script src="js/lib/text-case.js?v=10"></script>
-  <script src="js/lib/jwt.js?v=10"></script>
-  <script src="js/tools/encode.js?v=3"></script>
-  <script src="js/tools/url.js?v=2"></script>
-  <script src="js/tools/hash.js?v=3"></script>
-  <script src="js/tools/crypto.js?v=4"></script>
-  <script src="js/tools/timestamp.js?v=213"></script>
-  <script src="js/tools/uuid.js?v=213"></script>
-  <script src="js/tools/jwt.js?v=6"></script>
-  <script src="js/tools/sql.js?v=13"></script>
-  <script src="js/tools/json-yaml.js?v=3"></script>
-  <script src="js/tools/json-csv.js?v=3"></script>
-  <script src="js/tools/csv-view.js?v=4"></script>
-  <script src="js/tools/regex.js?v=15"></script>
-  <script src="js/tools/text.js?v=212"></script>
-  <script src="js/tools/diff.js?v=17"></script>
-  <script src="js/tools/markdown.js?v=6"></script>
-  <script src="js/tools/lorem.js?v=4"></script>
-  <script src="js/tools/notes.js?v=13"></script>
-  <script src="js/tools/convert.js?v=5"></script>
-  <script src="js/tools/cron.js?v=4"></script>
-  <script src="js/tools/chmod.js?v=2"></script>
-  <script src="js/tools/color.js?v=6"></script>
-  <script src="js/tools/cidr.js?v=2"></script>
-  <script src="js/tools/escape.js?v=2"></script>
-  <script src="js/tools/random.js?v=4"></script>
-  <script src="js/tools/password.js?v=5"></script>
-  <script src="js/tools/image-base64.js?v=6"></script>
-  <script src="js/tools/http-parser.js?v=6"></script>
-  <script src="js/tools/git.js?v=43"></script>
-  <script src="js/tools/linux-ext.js?v=2"></script>
-  <script src="js/tools/linux.js?v=42"></script>
-  <script src="js/tools/windows.js?v=42"></script>
-  <script src="js/tools/docker.js?v=43"></script>
-  <script src="js/app.js?v=12"></script>
+  <script defer src="js/json-tools.js?v=10"></script>
+  <script defer src="js/lib/text-mirror.js?v=10"></script>
+  <script defer src="js/lib/syntax.js?v=10"></script>
+  <script defer src="js/lib/history.js?v=11"></script>
+  <script defer src="js/lib/sql-dialects.js?v=10"></script>
+  <script defer src="js/lib/sql-lint.js?v=10"></script>
+  <script defer src="js/lib/completer.js?v=10"></script>
+  <script defer src="js/lib/codeview.js?v=10"></script>
+  <script defer src="js/lib/finder.js?v=10"></script>
+  <script defer src="js/lib/scrollhud.js?v=14"></script>
+  <script>window.TOOLBOX_ASSET_VERSION = '3';</script>
+  <script defer src="js/tools-manifest.js?v=3"></script>
+  <script defer src="js/toolbox.js?v=24"></script>
+  <script defer src="js/lib/bytes.js?v=10"></script>
+  <script defer src="js/lib/md5.js?v=10"></script>
+  <script defer src="js/lib/date-format.js?v=10"></script>
+  <script defer src="js/lib/sql-format.js?v=10"></script>
+  <script defer src="js/lib/webcrypto.js?v=10"></script>
+  <script defer src="js/lib/radix.js?v=10"></script>
+  <script defer src="js/lib/text-case.js?v=10"></script>
+  <script defer src="js/lib/jwt.js?v=10"></script>
+  <!-- 工具脚本由 js/tools-manifest.js 按需加载，首次打开时再注入 -->
+  <script defer src="js/app.js?v=12"></script>
 </body>
 </html>

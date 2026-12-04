@@ -20,8 +20,46 @@
     return String(text).replace(/\r\n?/g, '\n').split('\n');
   }
 
-  /* Simple LCS diff on lines. For large inputs, fall back to trivial diff. */
+  /* 先裁掉相同前缀 / 后缀，只对变化的中段做 LCS，常见场景可省掉绝大部分计算 */
   function diffLines(a, b) {
+    var start = 0;
+    var aLen = a.length;
+    var bLen = b.length;
+    while (start < aLen && start < bLen && a[start] === b[start]) start++;
+
+    var endA = aLen;
+    var endB = bLen;
+    while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+      endA--;
+      endB--;
+    }
+
+    var core = diffCore(a.slice(start, endA), b.slice(start, endB));
+    var res = [];
+    var i;
+
+    for (i = 0; i < start; i++) {
+      res.push({ type: 'eq', text: a[i], oldNo: i + 1, newNo: i + 1 });
+    }
+    core.forEach(function (d) {
+      if (d.type === 'eq') {
+        res.push({ type: 'eq', text: d.text, oldNo: d.oldNo + start, newNo: d.newNo + start });
+      } else if (d.type === 'del') {
+        res.push({ type: 'del', text: d.text, oldNo: d.oldNo + start, newNo: '' });
+      } else {
+        res.push({ type: 'add', text: d.text, oldNo: '', newNo: d.newNo + start });
+      }
+    });
+    for (i = 0; endA + i < aLen; i++) {
+      res.push({ type: 'eq', text: a[endA + i], oldNo: endA + i + 1, newNo: endB + i + 1 });
+    }
+
+    if (core.truncated) res.truncated = true;
+    return res;
+  }
+
+  /* Simple LCS diff on lines. For large inputs, fall back to trivial diff. */
+  function diffCore(a, b) {
     var n = a.length;
     var m = b.length;
     if (n === 0 && m === 0) return [];
@@ -404,6 +442,23 @@
     var rightActions = createInlineActions(rightArea, 'new', 'i-chevron-left', '接受本处（应用到原始文本）', function (h) {
       applyHunk(h, 'new');
     });
+
+    /* 两个输入框同步滚动：以鼠标所在/聚焦的一侧为主动方，避免互相拉扯 */
+    var activeScroller = null;
+    function markActive(textarea) { activeScroller = textarea; }
+    [leftArea, rightArea].forEach(function (area) {
+      area.addEventListener('pointerenter', function () { markActive(area); });
+      area.addEventListener('focus', function () { markActive(area); });
+      area.addEventListener('wheel', function () { markActive(area); }, { passive: true });
+    });
+    function syncScroll(source, target) {
+      if (!activeScroller) activeScroller = source;
+      if (source !== activeScroller) return;
+      if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop;
+      if (target.scrollLeft !== source.scrollLeft) target.scrollLeft = source.scrollLeft;
+    }
+    leftArea.addEventListener('scroll', function () { syncScroll(leftArea, rightArea); });
+    rightArea.addEventListener('scroll', function () { syncScroll(rightArea, leftArea); });
 
     function normalizeLine(line) {
       var s = String(line);

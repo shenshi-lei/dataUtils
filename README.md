@@ -43,9 +43,9 @@
 
 左侧导航切换，URL 会同步为 `#/工具 id`，可直接收藏或分享；刷新后停留在上次使用的工具，浏览器前进/后退可切换。
 
-**每个页签都支持搜索与高亮**：右上角的「查找」按钮或 `Ctrl/⌘ + F` 会在当前页签打开查找条（`Ctrl/⌘ + H` 直接聚焦替换框），`Enter` / `Shift + Enter` 在命中之间跳转，`Esc` 关闭。**文本域里的命中会真的被涂上颜色**（深浅两色区分「全部命中」与「当前命中」），而不是只靠选区。JSON 页签使用它自己的双侧查找。
+**每个页签都支持搜索与高亮**：工具页内的「查找」按钮或 `Ctrl/⌘ + F` 会在当前页签打开查找条（`Ctrl/⌘ + H` 直接聚焦替换框），`Enter` / `Shift + Enter` 在命中之间跳转，`Esc` 关闭。**文本域里的命中会真的被涂上颜色**（深浅两色区分「全部命中」与「当前命中」），而不是只靠选区。JSON 页签使用它自己的双侧查找。
 
-**每个页签都支持撤销 / 重做**：各工具页内提供按钮，键盘上是 `Ctrl/⌘ + Z` 撤销、`Ctrl + Y`（或 `Ctrl/⌘ + Shift + Z`）重做。连续输入会按时间合并成一步，撤销后光标与滚动位置一起还原。
+**每个页签都支持撤销 / 重做**：工具页内的按钮，键盘上是 `Ctrl/⌘ + Z` 撤销、`Ctrl + Y`（或 `Ctrl/⌘ + Shift + Z`）重做。连续输入会按时间合并成一步，撤销后光标与滚动位置一起还原。
 
 所有页签的选项统一为**左侧标签、右侧控件**（与 JSON 工具栏一致），模式类选项做成并排的分段按钮而不是下拉框。
 
@@ -269,20 +269,28 @@ JSON 页额外支持：
 
 页面顶部显示「通过 X 项 · 失败 Y 项」，失败项会列出期望值与实际值；`<title>` 也会变成 `PASS/FAIL`，便于自动化检查。全部用例都是标准测试向量，或与浏览器原生实现交叉验证。
 
+命令行另有 `npm run check`（无需安装依赖）：对所有 JS 做语法检查，并校验 `js/tools-manifest.js` 的 id、文件是否存在、以及是否有工具脚本漏登记。
+
 ## 文件结构
 
 ```text
 dataUtils/
-├── index.html            # 外壳：顶栏、左侧导航、JSON 视图、JS 挂载点
+├── index.html            # 外壳：侧边栏（品牌 / 导航 / 底部操作）、JSON 视图、JS 挂载点
 ├── tests.html            # 纯前端自检页（标准测试向量）
+├── package.json          # 仅提供 npm run check，无运行时依赖
+├── scripts/check.js      # 语法检查 + 工具清单完整性检查
 ├── css/
 │   ├── style.css         # 设计变量、JSON 工具样式
 │   ├── shell.css         # 外壳布局、侧边导航、通用工具组件
 │   └── enhance.css       # 语法配色、查找条、分段按钮、行布局修正、便签编辑器
 └── js/
+    ├── tools-manifest.js # 工具元数据清单（脚本按需加载的依据）
     ├── toolbox.js        # 工具注册表、hash 路由、通用 UI、全局查找
     ├── app.js            # JSON 工具交互与渲染
     ├── json-tools.js     # JSON 解析 / 序列化 / 统计
+    ├── data/
+    │   ├── git-data.js / windows-data.js / docker-data.js
+    │   └── linux-data.js # 大体积命令数据，随对应工具按需加载
     ├── lib/
     │   ├── bytes.js      # UTF-8 / Hex / Base64 / PKCS#7 / 安全随机数
     │   ├── md5.js        # 纯 JS MD5
@@ -312,15 +320,16 @@ dataUtils/
 
 - **零依赖**：不引用任何第三方库、字体或 CDN，断网可用
 - **无构建**：全部为普通 `<script>`，`js/lib/*` 采用 UMD 包装，既能在浏览器挂到全局，也能被 Node `require` 用于测试
+- **工具脚本按需加载**：启动时只读取 `js/tools-manifest.js` 里的元数据渲染导航，首次打开某个工具时才注入它的脚本；命令参考类工具的大体积数据放在 `js/data/`，由清单的 `extra` 在 UI 脚本前加载（`linux.js` 还会先加载 `linux-ext.js`）
 - **路由与懒挂载**：`toolbox.js` 提供注册表与 hash 路由，每个工具的 `mount()` 只在首次进入时执行一次，切换工具只切换 `hidden`，输入内容与滚动位置都会保留
 - **统一主操作**：工具声明 `run()` 后自动获得 `Ctrl/⌘ + Enter`
-- **统一查找**：工具声明 `find(options)` 后自动获得 `Ctrl/⌘ + F` 与右上角「查找」按钮；未声明的工具由外壳兜底挂到视图里第一个可编辑文本域。文本域的高亮由 `text-mirror.js` 叠一层排版一致的透明文本实现，不干扰输入、选区与滚动
-- **统一撤销**：`history.js` 给每个文本域一份独立历史栈并接管 `Ctrl+Z / Ctrl+Y`；工具只要 `Toolbox.setHistoryTarget(id, textarea)` 登记主文本域，顶栏与工具内按钮就都作用于它
+- **统一查找**：工具声明 `find(options)` 后自动获得 `Ctrl/⌘ + F`；返回 `false` 表示「不处理」，由外壳兜底挂到视图里第一个可编辑文本域。文本域的高亮由 `text-mirror.js` 叠一层排版一致的透明文本实现，不干扰输入、选区与滚动
+- **统一撤销**：`history.js` 给每个文本域一份独立历史栈并接管 `Ctrl+Z / Ctrl+Y`；工具只要 `Toolbox.setHistoryTarget(id, textarea)` 登记主文本域，工具内按钮就作用于它。按钮状态用事件订阅更新，不再定时轮询
 - **状态隔离**：每个工具在 `mount()` 内创建私有状态，工具之间不共享 DOM 或变量
 - **错误隔离**：某个工具挂载失败会降级为该工具的提示，不影响其它工具与 JSON 页
-- **缓存参数**：静态资源统一使用 `?v=10`，改动后递增即可绕过缓存
+- **缓存参数**：CSS 用各自文件后的 `?v=`；按需加载的工具脚本统一使用 `window.TOOLBOX_ASSET_VERSION`，改动后递增即可绕过缓存
 
-新增一个工具的步骤：在 `js/tools/` 下新建脚本，调用 `Toolbox.register({ id, group, title, desc, icon, mount, run, find })`，在 `index.html` 里按顺序引入；样式优先复用 `shell.css` / `enhance.css` 中的 `t-*`、`seg`、`code-view` 组件与 `style.css` 中的 `.btn` / `.mini` / `.tab`。
+新增一个工具的步骤：在 `js/tools/` 下新建脚本并调用 `Toolbox.register({ id, group, title, desc, icon, mount, run, find })`，再在 `js/tools-manifest.js` 里补一条 `{ id, group, title, desc, icon, keywords, shortcuts, file }`；**不要再**在 `index.html` 里单独引入该脚本。样式优先复用 `shell.css` / `enhance.css` 中的 `t-*`、`seg`、`code-view` 组件与 `style.css` 中的 `.btn` / `.mini` / `.tab`。
 
 需要行号或彩色输出时，用 `Toolbox.ui.codeView({ language, value })` 或 `codeEditor(...)`；需要查找替换时，用 `Finder.attach(host, { targets, label })` 并在工具的 `find` 里返回 `controller.show(replace)`。
 
