@@ -1706,7 +1706,7 @@ kbd {
   .toolbar-actions { justify-content: flex-start; }
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 860px) {
   .app {
     height: auto;
     min-height: 100vh;

@@ -656,6 +656,11 @@
 
   /* ---------------- 路由 ---------------- */
 
+  /* 已合并工具保留旧路由，收藏与历史链接仍可用 */
+  var ALIASES = {
+    jwt: 'jwt-sign'
+  };
+
   function normalizeId(value) {
     var text = String(value || '').replace(/^#\/?/, '').trim();
     if (!text) return '';
@@ -664,11 +669,24 @@
     } catch (err) {
       /* 保持原样 */
     }
-    return text.toLowerCase();
+    text = text.toLowerCase();
+    return ALIASES[text] || text;
   }
 
   function parseHash() {
     return normalizeId(root.location.hash);
+  }
+
+  /* 未做别名替换的原始 id，用于判断地址栏是否需要改写 */
+  function rawHash() {
+    var text = String(root.location.hash || '').replace(/^#\/?/, '').trim();
+    if (!text) return '';
+    try {
+      text = decodeURIComponent(text);
+    } catch (err) {
+      /* 保持原样 */
+    }
+    return text.toLowerCase();
   }
 
   function writeHash(id) {
@@ -1043,11 +1061,17 @@
   }
 
   function onHashChange() {
-    var id = parseHash();
+    var raw = rawHash();
+    var id = normalizeId(raw);
 
     if (!id) {
       writeHash(active);
       return;
+    }
+
+    /* 旧路由别名（如 #/jwt）在地址栏就地改成新地址，避免刷新后再次跳转 */
+    if (id !== raw) {
+      writeHash(id);
     }
 
     if (!tools[id]) {
@@ -1181,10 +1205,11 @@
 
     var initial = parseHash();
     if (!initial || !tools[initial]) {
-      var stored = storageGet('view', DEFAULT_VIEW);
+      var stored = normalizeId(storageGet('view', DEFAULT_VIEW));
       initial = tools[stored] ? stored : DEFAULT_VIEW;
-      writeHash(initial);
     }
+    /* 把旧路由别名就地换成新地址 */
+    writeHash(initial);
 
     activate(initial, { force: true });
     root.addEventListener('hashchange', onHashChange);

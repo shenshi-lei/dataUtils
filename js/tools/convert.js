@@ -633,7 +633,7 @@
   var instance = null;
   TB.register({
     id: 'convert',
-    group: '换算计算',
+    group: '时间与计算',
     title: '单位换算',
     desc: '长度、质量、温度、面积、体积、速度、时间、数据、压力、能量、功率等换算',
     icon: 'i-shuffle',

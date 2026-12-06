@@ -139,7 +139,7 @@
   var instance = null;
   TB.register({
     id: 'escape',
-    group: '文本',
+    group: '编码转换',
     title: '文本转义',
     desc: 'HTML/JSON/Unicode/URL/Hex 转义与反转义',
     icon: 'i-code',

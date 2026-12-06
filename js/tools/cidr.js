@@ -122,7 +122,7 @@
   var instance = null;
   TB.register({
     id: 'cidr',
-    group: '换算计算',
+    group: '时间与计算',
     title: 'CIDR 计算器',
     desc: 'IPv4 子网/CIDR 计算：掩码、范围、主机数',
     icon: 'i-hash',

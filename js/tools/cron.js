@@ -416,7 +416,7 @@
   var instance = null;
   TB.register({
     id: 'cron',
-    group: '换算计算',
+    group: '时间与计算',
     title: 'Cron 解析',
     desc: '解析 Cron 表达式，支持昵称/L/W/#/?，显示未来执行时间',
     icon: 'i-clock',

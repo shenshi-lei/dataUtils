@@ -381,7 +381,7 @@
 
   TB.register({
     id: 'text',
-    group: '文本',
+    group: '编码转换',
     title: '进制与文本',
     desc: '任意进制大整数互转、命名风格与行级文本整理',
     icon: 'i-type',

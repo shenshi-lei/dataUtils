@@ -127,7 +127,7 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "timestamp",
-    "group": "时间",
+    "group": "时间与计算",
     "title": "时间戳",
     "desc": "秒 / 毫秒时间戳与日期互转，含相对时间与时区",
     "icon": "i-clock",
@@ -188,37 +188,6 @@ window.TOOLBOX_MANIFEST = [
       }
     ],
     "file": "js/tools/uuid.js"
-  },
-  {
-    "id": "jwt",
-    "group": "数据格式",
-    "title": "JWT 解析",
-    "desc": "解码 Header / Payload 并检查 exp、iat、nbf",
-    "icon": "i-key",
-    "keywords": [
-      "jwt",
-      "token",
-      "jose",
-      "bearer",
-      "解码"
-    ],
-    "shortcuts": [
-      {
-        "keys": [
-          "Ctrl",
-          "Enter"
-        ],
-        "label": "重新解析"
-      },
-      {
-        "keys": [
-          "Ctrl",
-          "F"
-        ],
-        "label": "查找"
-      }
-    ],
-    "file": "js/tools/jwt.js"
   },
   {
     "id": "sql",
@@ -397,7 +366,7 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "text",
-    "group": "文本",
+    "group": "编码转换",
     "title": "进制与文本",
     "desc": "任意进制大整数互转、命名风格与行级文本整理",
     "icon": "i-type",
@@ -587,7 +556,7 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "convert",
-    "group": "换算计算",
+    "group": "时间与计算",
     "title": "单位换算",
     "desc": "长度、质量、温度、面积、体积、速度、时间、数据、压力、能量、功率等换算",
     "icon": "i-shuffle",
@@ -635,7 +604,7 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "cron",
-    "group": "换算计算",
+    "group": "时间与计算",
     "title": "Cron 解析",
     "desc": "解析 Cron 表达式，支持昵称/L/W/#/?，显示未来执行时间",
     "icon": "i-clock",
@@ -663,7 +632,7 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "chmod",
-    "group": "换算计算",
+    "group": "时间与计算",
     "title": "Chmod 计算器",
     "desc": "Linux 权限数字与符号互转，支持特殊位",
     "icon": "i-lock",
@@ -687,9 +656,9 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "color",
-    "group": "前端工具",
+    "group": "图像 / 颜色",
     "title": "颜色转换",
-    "desc": "HEX/RGB/HSL/HSV/CMYK 互转、预览、调色与对比度检查",
+    "desc": "HSV 拾色器、HEX/RGB/HSL/HSV/CMYK 互转、明暗刻度、配色与对比度",
     "icon": "i-sparkles",
     "keywords": [
       "color",
@@ -699,11 +668,21 @@ window.TOOLBOX_MANIFEST = [
       "hsv",
       "cmyk",
       "contrast",
+      "palette",
       "颜色",
+      "拾色",
       "对比度",
-      "调色"
+      "调色",
+      "配色"
     ],
     "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "随机颜色"
+      },
       {
         "keys": [
           "Ctrl",
@@ -716,7 +695,7 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "cidr",
-    "group": "换算计算",
+    "group": "时间与计算",
     "title": "CIDR 计算器",
     "desc": "IPv4 子网/CIDR 计算：掩码、范围、主机数",
     "icon": "i-hash",
@@ -741,7 +720,7 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "escape",
-    "group": "文本",
+    "group": "编码转换",
     "title": "文本转义",
     "desc": "HTML/JSON/Unicode/URL/Hex 转义与反转义",
     "icon": "i-code",
@@ -833,17 +812,27 @@ window.TOOLBOX_MANIFEST = [
   },
   {
     "id": "image-base64",
-    "group": "前端工具",
+    "group": "图像 / 颜色",
     "title": "图片 Base64",
-    "desc": "本地图片转 DataURL/Base64，支持预览；不上传",
+    "desc": "图片转 DataURL / Base64 / CSS / HTML / Markdown，也支持反向预览",
     "icon": "i-file",
     "keywords": [
       "image",
       "base64",
       "dataurl",
-      "图片"
+      "css",
+      "markdown",
+      "图片",
+      "内联"
     ],
     "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "选择图片"
+      },
       {
         "keys": [
           "Ctrl",
@@ -1689,5 +1678,770 @@ window.TOOLBOX_MANIFEST = [
     "extra": [
       "js/data/github-actions-data.js"
     ]
+  },
+  {
+    "id": "date-calc",
+    "group": "时间与计算",
+    "title": "日期计算器",
+    "desc": "日期间隔、日期加减、工作日、周数与年龄计算",
+    "icon": "i-clock",
+    "keywords": [
+      "date",
+      "day",
+      "workday",
+      "日期",
+      "天数",
+      "工作日",
+      "年龄",
+      "周数"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "计算"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/date-calc.js"
+  },
+  {
+    "id": "rmb",
+    "group": "时间与计算",
+    "title": "金额大写",
+    "desc": "数字与人民币中文大写互转，支持角分与万亿级",
+    "icon": "i-calc",
+    "keywords": [
+      "rmb",
+      "money",
+      "uppercase",
+      "人民币",
+      "大写",
+      "金额",
+      "财务"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "转换"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/rmb.js"
+  },
+  {
+    "id": "text-stats",
+    "group": "文本",
+    "title": "文本统计",
+    "desc": "字符、行、段落、单词、字节、阅读时长与字符频率",
+    "icon": "i-type",
+    "keywords": [
+      "stats",
+      "count",
+      "word",
+      "char",
+      "统计",
+      "字数",
+      "行数",
+      "字符频率"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "重新统计"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/text-stats.js"
+  },
+  {
+    "id": "table-convert",
+    "group": "数据格式",
+    "title": "表格转换",
+    "desc": "CSV / TSV / JSON 转 Markdown、SQL INSERT、HTML、JSON",
+    "icon": "i-list",
+    "keywords": [
+      "csv",
+      "tsv",
+      "markdown",
+      "sql",
+      "html",
+      "table",
+      "表格",
+      "转换",
+      "insert"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "转换"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/table-convert.js"
+  },
+  {
+    "id": "xml",
+    "group": "数据格式",
+    "title": "XML 格式化 / 校验",
+    "desc": "XML 美化、压缩、合法性检查与 XML → JSON",
+    "icon": "i-file",
+    "keywords": [
+      "xml",
+      "format",
+      "minify",
+      "validate",
+      "json",
+      "格式化",
+      "校验",
+      "美化"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "执行"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/xml.js"
+  },
+  {
+    "id": "curl-code",
+    "group": "开发辅助",
+    "title": "cURL ↔ 代码",
+    "desc": "curl 转 fetch / axios / Python / Go / Java / Postman，支持基础反向",
+    "icon": "i-curl",
+    "keywords": [
+      "curl",
+      "fetch",
+      "axios",
+      "python",
+      "go",
+      "java",
+      "postman",
+      "请求",
+      "代码"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "转换"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/curl-code.js"
+  },
+  {
+    "id": "json-model",
+    "group": "开发辅助",
+    "title": "JSON → 代码模型",
+    "desc": "根据 JSON 生成 TypeScript / Go / Java / Python 模型",
+    "icon": "i-braces",
+    "keywords": [
+      "json",
+      "typescript",
+      "go",
+      "java",
+      "python",
+      "model",
+      "interface",
+      "struct",
+      "代码生成"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "生成"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/json-model.js"
+  },
+  {
+    "id": "cert",
+    "group": "加解密",
+    "title": "证书解析",
+    "desc": "X.509 证书主体、SAN、有效期、公钥、扩展与指纹",
+    "icon": "i-shield",
+    "keywords": [
+      "cert",
+      "certificate",
+      "x509",
+      "pem",
+      "san",
+      "tls",
+      "ssl",
+      "证书",
+      "指纹"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "解析"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/cert.js"
+  },
+  {
+    "id": "jwt-sign",
+    "group": "加解密",
+    "title": "JWT 解码 / 签名 / 验签",
+    "desc": "本地解码 JWT，或用 WebCrypto 签名与校验 HS256/384/512、RS256/384/512",
+    "icon": "i-key",
+    "keywords": [
+      "jwt",
+      "jose",
+      "decode",
+      "sign",
+      "verify",
+      "hs256",
+      "rs256",
+      "token",
+      "解码",
+      "签名",
+      "验签"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "执行"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/jwt-sign.js"
+  },
+  {
+    "id": "test-data",
+    "group": "生成器",
+    "title": "测试数据生成",
+    "desc": "生成姓名、邮箱、手机号、身份证、银行卡、地址等模拟数据",
+    "icon": "i-shuffle",
+    "keywords": [
+      "mock",
+      "faker",
+      "test",
+      "data",
+      "seed",
+      "测试数据",
+      "模拟数据",
+      "随机"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "生成"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦条数"
+      }
+    ],
+    "file": "js/tools/test-data.js"
+  },
+  {
+    "id": "encoding",
+    "group": "编码转换",
+    "title": "文本编码转换",
+    "desc": "UTF-8 / GBK / UTF-16LE / Hex / Base64 互转与乱码还原",
+    "icon": "i-type",
+    "keywords": [
+      "encoding",
+      "gbk",
+      "utf8",
+      "utf-16",
+      "hex",
+      "base64",
+      "mojibake",
+      "编码",
+      "乱码"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "转换"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/encoding.js"
+  },
+  {
+    "id": "jsonpath",
+    "group": "数据格式",
+    "title": "JSONPath 查询",
+    "desc": "按 JSONPath 提取 JSON 数据，支持递归、切片、联合与过滤",
+    "icon": "i-search",
+    "keywords": [
+      "jsonpath",
+      "json",
+      "query",
+      "filter",
+      "查询",
+      "过滤",
+      "提取"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "执行"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦表达式"
+      }
+    ],
+    "file": "js/tools/jsonpath.js"
+  },
+  {
+    "id": "id-validate",
+    "group": "开发辅助",
+    "title": "身份证 / 银行卡校验",
+    "desc": "身份证校验位与出生日期、银行卡 Luhn 与卡组织识别",
+    "icon": "i-shield",
+    "keywords": [
+      "idcard",
+      "bankcard",
+      "luhn",
+      "身份证",
+      "银行卡",
+      "校验",
+      "实名"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "校验"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦输入"
+      }
+    ],
+    "file": "js/tools/id-validate.js"
+  },
+  {
+    "id": "qr",
+    "group": "生成器",
+    "title": "二维码生成",
+    "desc": "纯本地 QR Code 生成，支持 L/M/Q/H 容错与 PNG / SVG 导出",
+    "icon": "i-maximize",
+    "keywords": [
+      "qr",
+      "qrcode",
+      "二维码",
+      "扫码",
+      "生成"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "生成"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦内容"
+      }
+    ],
+    "file": "js/tools/qr.js"
+  },
+  {
+    "id": "image-compress",
+    "group": "图像 / 颜色",
+    "title": "图片压缩 / 格式转换",
+    "desc": "本地缩放压缩图片，输出 JPEG / WebP / PNG，支持拖动对比与体积节省统计",
+    "icon": "i-shrink",
+    "keywords": [
+      "image",
+      "compress",
+      "resize",
+      "webp",
+      "jpeg",
+      "png",
+      "quality",
+      "图片",
+      "压缩",
+      "转码",
+      "缩放"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "重新压缩"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "选择图片"
+      }
+    ],
+    "file": "js/tools/image-compress.js"
+  },
+  {
+    "id": "gradient",
+    "group": "图像 / 颜色",
+    "title": "CSS 渐变生成器",
+    "desc": "线性 / 径向 / 锥形渐变，多色标实时编辑，输出 CSS / Tailwind / React",
+    "icon": "i-wand",
+    "keywords": [
+      "gradient",
+      "css",
+      "linear",
+      "radial",
+      "conic",
+      "渐变色",
+      "背景",
+      "配色"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "随机渐变"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦角度"
+      }
+    ],
+    "file": "js/tools/gradient.js"
+  },
+  {
+    "id": "shadow-radius",
+    "group": "图像 / 颜色",
+    "title": "CSS 阴影与圆角",
+    "desc": "多层 box-shadow 与独立四角圆角可视化调整，输出 CSS / Tailwind",
+    "icon": "i-maximize",
+    "keywords": [
+      "shadow",
+      "box-shadow",
+      "radius",
+      "border-radius",
+      "css",
+      "阴影",
+      "圆角",
+      "卡片"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "随机样式"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦预设"
+      }
+    ],
+    "file": "js/tools/shadow-radius.js"
+  },
+  {
+    "id": "palette",
+    "group": "图像 / 颜色",
+    "title": "图片调色板提取",
+    "desc": "从图片量化提取主色，输出 CSS 变量 / Tailwind 配置 / JSON",
+    "icon": "i-list",
+    "keywords": [
+      "palette",
+      "color",
+      "extract",
+      "image",
+      "调色板",
+      "主色",
+      "取色",
+      "配色"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "重新提取"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "选择图片"
+      }
+    ],
+    "file": "js/tools/palette.js"
+  },
+  {
+    "id": "colorblind",
+    "group": "图像 / 颜色",
+    "title": "色盲模拟",
+    "desc": "模拟红 / 绿 / 蓝 / 全色盲下的配色，提示区分度不足的颜色对",
+    "icon": "i-shield",
+    "keywords": [
+      "colorblind",
+      "cvd",
+      "accessibility",
+      "a11y",
+      "色盲",
+      "无障碍",
+      "对比度"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "切换类型"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦类型"
+      }
+    ],
+    "file": "js/tools/colorblind.js"
+  },
+  {
+    "id": "image-crop",
+    "group": "图像 / 颜色",
+    "title": "图片裁剪",
+    "desc": "拖拽框选裁剪区域，锁定比例、旋转翻转、圆形头像，本地输出图片",
+    "icon": "i-maximize",
+    "keywords": [
+      "crop",
+      "image",
+      "avatar",
+      "rotate",
+      "flip",
+      "裁剪",
+      "图片",
+      "头像",
+      "旋转",
+      "翻转"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "重置裁剪框"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "选择图片"
+      }
+    ],
+    "file": "js/tools/image-crop.js"
+  },
+  {
+    "id": "watermark-remover",
+    "group": "图像 / 颜色",
+    "title": "图片去水印",
+    "desc": "框选水印区域，智能擦除只去掉水印像素并保留背景纹理，另有中值 / 克隆 / 模糊 / 纯色方式，可撤销",
+    "icon": "i-broom",
+    "keywords": [
+      "watermark",
+      "remove",
+      "inpaint",
+      "去水印",
+      "擦除",
+      "修复",
+      "图片"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "应用修复"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "选择图片"
+      }
+    ],
+    "file": "js/tools/watermark-remover.js"
+  },
+  {
+    "id": "api-client",
+    "group": "开发辅助",
+    "title": "接口调试",
+    "desc": "Postman 风格接口调试：请求集合、环境变量、历史保存到本地 JSON，可经本地代理发送",
+    "icon": "i-http",
+    "keywords": [
+      "api",
+      "http",
+      "postman",
+      "rest",
+      "request",
+      "collection",
+      "env",
+      "proxy",
+      "接口",
+      "调试",
+      "请求",
+      "代理",
+      "环境变量"
+    ],
+    "shortcuts": [
+      {
+        "keys": [
+          "Ctrl",
+          "Enter"
+        ],
+        "label": "发送"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "S"
+        ],
+        "label": "保存"
+      },
+      {
+        "keys": [
+          "Ctrl",
+          "F"
+        ],
+        "label": "聚焦 URL"
+      }
+    ],
+    "file": "js/tools/api-client.js"
   }
 ];

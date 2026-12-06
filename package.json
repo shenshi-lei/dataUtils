@@ -1,8 +1,13 @@
 {
   "name": "datautils",
   "private": true,
-  "description": "纯前端离线开发者工具箱",
+  "description": "纯前端离线开发者工具箱（Node 本地服务提供保存与代理）",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "check": "node scripts/check.js"
+    "start": "node server.js",
+    "check": "node scripts/check.js",
+    "test": "node scripts/pm-runtime.test.js && node scripts/auth.test.js"
   }
 }

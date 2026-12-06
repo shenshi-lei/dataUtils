@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "activeId": "",
+  "folders": [
+    {
+      "id": "f-sample",
+      "name": "示例集合",
+      "collapsed": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "sample-hello",
+      "name": "示例：JSON GET",
+      "folderId": "f-sample",
+      "method": "GET",
+      "url": "https://httpbin.org/get?from=toolbox",
+      "params": [],
+      "headers": [
+        { "id": "h1", "name": "Accept", "value": "application/json", "enabled": true }
+      ],
+      "bodyType": "none",
+      "bodyRaw": "",
+      "bodyContentType": "application/json",
+      "bodyForm": [],
+      "authType": "none",
+      "authBearer": "",
+      "authUser": "",
+      "authPass": "",
+      "updatedAt": 0
+    }
+  ],
+  "environments": {
+    "本地": { "baseUrl": "http://127.0.0.1:8080" }
+  },
+  "globals": {},
+  "activeEnv": "",
+  "history": []
+}

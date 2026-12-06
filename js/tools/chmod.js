@@ -171,7 +171,7 @@
   var instance = null;
   TB.register({
     id: 'chmod',
-    group: '换算计算',
+    group: '时间与计算',
     title: 'Chmod 计算器',
     desc: 'Linux 权限数字与符号互转，支持特殊位',
     icon: 'i-lock',

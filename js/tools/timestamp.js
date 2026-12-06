@@ -433,7 +433,7 @@
 
   TB.register({
     id: 'timestamp',
-    group: '时间',
+    group: '时间与计算',
     title: '时间戳',
     desc: '秒 / 毫秒时间戳与日期互转，含相对时间与时区',
     icon: 'i-clock',
