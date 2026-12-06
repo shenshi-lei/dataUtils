@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var CATS = ['全部', '文件', '目录', '查看', '搜索', '文本', '系统', '进程', '网络', '磁盘', '用户', '服务', 'PowerShell'];
+  var CATS = ['全部', '文件', '目录', '查看', '搜索', '文本', '系统', '注册表', '进程', '网络', '磁盘', '用户', '服务', 'PowerShell'];
 
   var COMMANDS = [
     {
@@ -644,6 +644,708 @@
       usage: 'Invoke-WebRequest/Invoke-RestMethod -Uri URL [选项]',
       example: 'Invoke-WebRequest -Uri https://example.com -OutFile page.html\n# 下载页面/文件\n\nInvoke-RestMethod -Uri https://api.example.com/data\n# 调用 REST API 并解析响应\n\nInvoke-RestMethod -Method Post -Uri https://api.example.com -Body (@{a=1} | ConvertTo-Json) -ContentType "application/json"\n# 发送 JSON POST',
       tags: ['HTTP', 'API', '请求', '下载', 'REST']
+    },
+    {
+      cmd: 'findstr /s /i',
+      title: '递归忽略大小写搜索',
+      cat: '搜索',
+      desc: '在当前目录及子目录的所有匹配文件中搜索字符串，/i 忽略大小写，/n 显示行号。',
+      usage: 'findstr /s /i "字符串" *.log',
+      example: 'findstr /s /i "error" *.log\nfindstr /s /i /n "timeout" *.txt\nfindstr /s /i /c:"exact phrase" *.*',
+      tags: ['findstr', '递归', '忽略大小写', '搜索']
+    },
+    {
+      cmd: 'findstr /r',
+      title: '正则搜索',
+      cat: '搜索',
+      desc: '使用正则表达式匹配文本行，/r 将模式作为正则；语法与常见正则略有差异。',
+      usage: 'findstr /r "模式" 文件',
+      example: 'findstr /r "^ERROR" app.log\nfindstr /r "[0-9][0-9]*ms" app.log\nfindstr /r /i "warn.*fail" *.log',
+      tags: ['findstr', '正则', 'regex', '匹配']
+    },
+    {
+      cmd: 'where /r',
+      title: '递归查找文件',
+      cat: '搜索',
+      desc: '在指定目录树中递归查找匹配的文件路径，适合定位源码或配置。',
+      usage: 'where /r <目录> <模式>',
+      example: 'where /r C:\\src *.config\nwhere /r . *.log\nwhere /r D:\\data app.exe',
+      tags: ['where', '递归', '查找', '路径']
+    },
+    {
+      cmd: 'type | findstr',
+      title: '过滤文件内容',
+      cat: '文本',
+      desc: '用 type 输出文件后通过管道交给 findstr 过滤，快速定位包含关键字的行。',
+      usage: 'type <文件> | findstr "关键字"',
+      example: 'type app.log | findstr "ERROR"\ntype app.log | findstr /i "timeout"\ntype app.log | findstr /n "WARN"',
+      tags: ['type', 'findstr', '管道', '过滤']
+    },
+    {
+      cmd: 'more <文件>',
+      title: '分页查看大文件',
+      cat: '文本',
+      desc: '逐屏显示文件内容，适合快速浏览大日志；按空格翻页、q 退出。',
+      usage: 'more <文件>',
+      example: 'more app.log\nmore /s config.txt\nmore +100 app.log',
+      tags: ['more', '分页', '查看', '大文件']
+    },
+    {
+      cmd: 'Get-Content -Tail',
+      title: '读取文件末尾',
+      cat: '文本',
+      desc: 'PowerShell 读取文件最后 N 行，-Wait 可持续跟踪新增内容，类似 tail -f。',
+      usage: 'Get-Content <文件> -Tail N [-Wait]',
+      example: 'Get-Content app.log -Tail 50\nGet-Content app.log -Tail 20 -Wait\nGet-Content app.log -Tail 100 | Select-String "ERROR"',
+      tags: ['Get-Content', 'Tail', '日志', '跟踪']
+    },
+    {
+      cmd: 'diskpart list disk',
+      title: '列出磁盘',
+      cat: '磁盘',
+      desc: '在 diskpart 中列出物理磁盘及容量，选择磁盘前先用它确认编号。',
+      usage: 'diskpart → list disk',
+      example: 'diskpart\nlist disk\nselect disk 1\nlist partition\nexit',
+      tags: ['diskpart', '磁盘', '列表', '分区']
+    },
+    {
+      cmd: 'chkdsk /f',
+      title: '检查并修复磁盘',
+      cat: '磁盘',
+      desc: '修复文件系统错误；系统盘被占用时会提示计划在下次启动时执行。',
+      usage: 'chkdsk <卷:> /f',
+      example: 'chkdsk D: /f\nchkdsk C: /f /r\nchkdsk D: /f /x',
+      tags: ['chkdsk', '修复', '文件系统', '磁盘']
+    },
+    {
+      cmd: 'format /fs:ntfs',
+      title: '格式化卷',
+      cat: '磁盘',
+      desc: '将卷格式化为指定文件系统，会清除数据；/q 快速格式化，/y 跳过确认。',
+      usage: 'format <卷:> /fs:<文件系统> [/q] [/y]',
+      example: 'format E: /fs:ntfs /q /y\nformat E: /fs:exfat\nformat E: /fs:fat32 /q',
+      tags: ['format', '格式化', '文件系统', '危险']
+    },
+    {
+      cmd: 'wmic logicaldisk',
+      title: '查看逻辑磁盘',
+      cat: '磁盘',
+      desc: '通过 WMI 查询盘符、容量和剩余空间，脚本中常用于磁盘容量统计。',
+      usage: 'wmic logicaldisk get <属性>',
+      example: 'wmic logicaldisk get Name,Size,FreeSpace\nwmic logicaldisk where "DriveType=3" get Name,FreeSpace\nwmic logicaldisk get Caption,FileSystem',
+      tags: ['wmic', '磁盘', '容量', '逻辑盘']
+    },
+    {
+      cmd: 'sc query',
+      title: '查询服务状态',
+      cat: '服务',
+      desc: '查询指定服务或全部服务的运行状态，state= all 可列出所有服务。',
+      usage: 'sc query [服务名 | state= all]',
+      example: 'sc query\nsc query Spooler\nsc query state= all\nsc qc Spooler',
+      tags: ['sc', 'query', '服务', '状态']
+    },
+    {
+      cmd: 'sc config',
+      title: '修改服务配置',
+      cat: '服务',
+      desc: '修改服务的启动类型、可执行路径、显示名等；start= auto|demand|disabled。',
+      usage: 'sc config <服务名> start= <auto|demand|disabled>',
+      example: 'sc config Spooler start= auto\nsc config MySvc binPath= "C:\\svc\\app.exe"\nsc config MySvc start= demand',
+      tags: ['sc', 'config', '启动类型', '服务']
+    },
+    {
+      cmd: 'sc create',
+      title: '创建服务',
+      cat: '服务',
+      desc: '注册新的 Windows 服务；binPath 需指向可执行文件，注意等号后要有空格。',
+      usage: 'sc create <服务名> binPath= "<路径>" start= auto',
+      example: 'sc create MySvc binPath= "C:\\svc\\app.exe" start= auto\nsc create MySvc binPath= "C:\\svc\\app.exe" DisplayName= "My Service"\nsc delete MySvc',
+      tags: ['sc', 'create', '服务', '注册']
+    },
+    {
+      cmd: 'net start',
+      title: '启动服务',
+      cat: '服务',
+      desc: '启动指定服务或列出已启动服务；服务名需与服务控制器中的名称一致。',
+      usage: 'net start [服务名]',
+      example: 'net start\nnet start Spooler\nnet start "Print Spooler"',
+      tags: ['net', 'start', '启动', '服务']
+    },
+    {
+      cmd: 'net stop',
+      title: '停止服务',
+      cat: '服务',
+      desc: '停止正在运行的服务，依赖该服务的其他服务可能一并停止，需管理员权限。',
+      usage: 'net stop <服务名>',
+      example: 'net stop Spooler\nnet stop "Windows Update"\nnet stop Spooler /y',
+      tags: ['net', 'stop', '停止', '服务']
+    },
+    {
+      cmd: 'tasklist /fi',
+      title: '按条件筛选进程',
+      cat: '进程',
+      desc: '用筛选器按映像名、PID、内存等过滤进程列表，条件需加引号。',
+      usage: 'tasklist /fi "条件"',
+      example: 'tasklist /fi "IMAGENAME eq chrome.exe"\ntasklist /fi "PID eq 1234"\ntasklist /fi "MEMUSAGE gt 100000" /v',
+      tags: ['tasklist', 'fi', '筛选', '进程']
+    },
+    {
+      cmd: 'taskkill /f /pid',
+      title: '按 PID 强制结束',
+      cat: '进程',
+      desc: '按进程 ID 强制结束进程，/t 同时结束子进程；操作前确认 PID。',
+      usage: 'taskkill /f /pid <PID> [/t]',
+      example: 'taskkill /f /pid 1234\ntaskkill /f /pid 1234 /t\ntaskkill /f /im chrome.exe',
+      tags: ['taskkill', 'pid', '强制', '结束进程']
+    },
+    {
+      cmd: 'Get-Process',
+      title: '查看进程信息',
+      cat: '进程',
+      desc: 'PowerShell 获取进程对象，可按名称/ID 筛选并排序查看 CPU、内存。',
+      usage: 'Get-Process [名称] [-Id PID]',
+      example: 'Get-Process\nGet-Process -Name chrome\nGet-Process | Sort-Object CPU -Descending | Select-Object -First 10\nGet-Process -Id 1234',
+      tags: ['Get-Process', '进程', 'CPU', '内存']
+    },
+    {
+      cmd: 'net user add',
+      title: '创建本地用户',
+      cat: '用户',
+      desc: '创建本地用户并设置密码，/add 表示新增；密码策略可能限制简单密码。',
+      usage: 'net user <用户名> <密码> /add',
+      example: 'net user alice P@ssw0rd /add\nnet user alice P@ssw0rd /add /fullname:"Alice"\nnet user alice /active:yes',
+      tags: ['net user', 'add', '创建用户', '账户']
+    },
+    {
+      cmd: 'net localgroup add',
+      title: '添加用户到本地组',
+      cat: '用户',
+      desc: '把用户加入本地组（如 Administrators），/add 表示添加成员。',
+      usage: 'net localgroup <组名> <用户名> /add',
+      example: 'net localgroup Administrators alice /add\nnet localgroup "Remote Desktop Users" alice /add\nnet localgroup Administrators',
+      tags: ['net localgroup', '组', '成员', '管理员']
+    },
+    {
+      cmd: 'whoami /priv',
+      title: '查看当前令牌权限',
+      cat: '用户',
+      desc: '列出当前用户令牌中的特权（如 SeDebugPrivilege），排查提权与权限问题。',
+      usage: 'whoami /priv',
+      example: 'whoami /priv\nwhoami /groups\nwhoami /all',
+      tags: ['whoami', 'priv', '特权', '令牌']
+    },
+    {
+      cmd: 'runas /user',
+      title: '以指定用户运行',
+      cat: '用户',
+      desc: '以另一账户身份启动程序，会提示输入密码；不能直接传递 UAC 提升。',
+      usage: 'runas /user:<用户> <程序>',
+      example: 'runas /user:Administrator cmd\nrunas /user:DOMAIN\\alice notepad\nrunas /user:Administrator "mmc.exe"',
+      tags: ['runas', '用户', '身份', '运行']
+    },
+    {
+      cmd: 'robocopy /mir',
+      title: '镜像同步目录',
+      cat: '文件',
+      desc: '镜像源目录到目标，会删除目标中源不存在的内容，执行前务必确认路径。',
+      usage: 'robocopy <源> <目标> /MIR',
+      example: 'robocopy C:\\src D:\\dst /MIR\nrobocopy C:\\src D:\\dst /MIR /Z /R:3 /W:5\nrobocopy C:\\src D:\\dst /MIR /XD node_modules /LOG:C:\\mirror.log',
+      tags: ['robocopy', 'mir', '镜像', '同步']
+    },
+    {
+      cmd: 'robocopy /move',
+      title: '移动文件并删除源',
+      cat: '文件',
+      desc: '/MOV 移动文件（复制成功后删除源），/MOVE 连目录一起移动；适合迁移数据。',
+      usage: 'robocopy <源> <目标> /MOVE',
+      example: 'robocopy C:\\old D:\\new /MOVE\nrobocopy C:\\old D:\\new /MOV\nrobocopy C:\\old D:\\new /E /MOVE /MT:8',
+      tags: ['robocopy', 'move', '移动', '迁移']
+    },
+    {
+      cmd: 'xcopy /s /e',
+      title: '复制目录树',
+      cat: '文件',
+      desc: '/s 复制子目录（不含空目录），/e 包含空目录，/i 目标视为目录，/y 覆盖不提示。',
+      usage: 'xcopy <源> <目标> /s /e /i /y',
+      example: 'xcopy src dst /s /e /i /y\nxcopy src dst /s /e /h /y\nxcopy src dst /d /y',
+      tags: ['xcopy', '递归', '目录', '复制']
+    },
+    {
+      cmd: 'mklink',
+      title: '创建符号链接',
+      cat: '文件',
+      desc: '创建文件或目录符号链接/硬链接；目录符号链接需 /d，创建链接通常需要管理员或开发者模式。',
+      usage: 'mklink [/d] <链接> <目标>',
+      example: 'mklink link.txt C:\\data\\real.txt\nmklink /d C:\\link D:\\target\nmklink /h hard.txt C:\\data\\real.txt\nmklink /j C:\\junction D:\\target',
+      tags: ['mklink', '符号链接', '软链接', 'junction']
+    },
+    {
+      cmd: 'takeown',
+      title: '获取文件所有权',
+      cat: '文件',
+      desc: '把文件或目录的所有权转移给当前用户或指定用户，常与 icacls 配合修复权限。',
+      usage: 'takeown /f <路径> [/r] [/a]',
+      example: 'takeown /f C:\\locked\\file.txt\ntakeown /f C:\\locked /r /d y\ntakeown /f C:\\locked /r /a',
+      tags: ['takeown', '所有权', '权限', 'NTFS']
+    },
+    {
+      cmd: 'icacls grant',
+      title: '授予 NTFS 权限',
+      cat: '文件',
+      desc: '用 icacls /grant 给用户或组授予权限，/t 递归，/q 安静模式；权限级别如 F、M、RX。',
+      usage: 'icacls <路径> /grant <用户>:<权限> [/t]',
+      example: 'icacls C:\\data /grant alice:(OI)(CI)M /t\nicacls C:\\data /grant Users:(RX) /t\nicacls C:\\data /grant alice:F',
+      tags: ['icacls', 'grant', '权限', 'ACL']
+    },
+    {
+      cmd: 'reg add',
+      title: '新增或修改注册表值',
+      cat: '注册表',
+      desc: '在注册表中新增键或值，/v 值名、/t 类型、/d 数据、/f 覆盖不提示。',
+      usage: 'reg add <键路径> /v <值名> /t <类型> /d <数据> /f',
+      example: 'reg add "HKCU\\Software\\MyApp" /v Theme /t REG_SZ /d dark /f\nreg add "HKLM\\Software\\MyApp" /v Enabled /t REG_DWORD /d 1 /f\nreg add "HKCU\\Software\\MyApp" /v Debug /t REG_DWORD /d 0 /f',
+      tags: ['reg', 'add', '注册表', '写入']
+    },
+    {
+      cmd: 'reg query',
+      title: '查询注册表',
+      cat: '注册表',
+      desc: '读取注册表键或值，/s 递归查询子键，/v 查询指定值。',
+      usage: 'reg query <键路径> [/v <值名>] [/s]',
+      example: 'reg query "HKCU\\Software\\MyApp"\nreg query "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion" /v ProgramFilesDir\nreg query "HKLM\\Software" /s /f "MyApp"',
+      tags: ['reg', 'query', '注册表', '读取']
+    },
+    {
+      cmd: 'assoc',
+      title: '查看或修改文件关联',
+      cat: '注册表',
+      desc: '查看扩展名与文件类型的关联（如 .txt=txtfile），修改会影响双击打开方式。',
+      usage: 'assoc [.扩展名[=文件类型]]',
+      example: 'assoc\nassoc .txt\nassoc .log=txtfile\nassoc .txt=',
+      tags: ['assoc', '文件关联', '扩展名', '类型']
+    },
+    {
+      cmd: 'ftype',
+      title: '查看或修改文件类型命令',
+      cat: '注册表',
+      desc: '查看或设置文件类型对应的打开命令，通常与 assoc 配合自定义打开方式。',
+      usage: 'ftype [文件类型[=命令]]',
+      example: 'ftype\nftype txtfile\nftype txtfile=notepad.exe "%1"\nftype mytype="C:\\tools\\viewer.exe" "%1"',
+      tags: ['ftype', '文件类型', '打开方式', '关联']
+    },
+    {
+      cmd: 'setx /m',
+      title: '设置系统级环境变量',
+      cat: '系统',
+      desc: '/m 写入系统变量（需管理员），影响所有用户；不加 /m 则写入当前用户变量。',
+      usage: 'setx <变量> <值> [/m]',
+      example: 'setx JAVA_HOME "C:\\Program Files\\Java\\jdk-21" /m\nsetx MY_VAR "hello" /m\nsetx PATH "%PATH%;C:\\tools" /m',
+      tags: ['setx', '环境变量', '系统', '持久化']
+    },
+    {
+      cmd: 'wsl',
+      title: '运行 WSL',
+      cat: '系统',
+      desc: '启动或管理 Windows Subsystem for Linux，可直接执行 Linux 命令或进入发行版。',
+      usage: 'wsl [命令] [选项]',
+      example: 'wsl\nwsl -l -v\nwsl ls -la\nwsl -d Ubuntu -- uname -a\nwsl --shutdown',
+      tags: ['wsl', 'Linux', '子系统', '发行版']
+    },
+    {
+      cmd: 'winget',
+      title: 'Windows 包管理器',
+      cat: '系统',
+      desc: '搜索、安装、升级和卸载软件，适合脚本化部署常用工具。',
+      usage: 'winget <search|install|upgrade|uninstall> [包名]',
+      example: 'winget search git\nwinget install Git.Git\nwinget upgrade --all\nwinget uninstall Git.Git',
+      tags: ['winget', '包管理', '安装', '升级']
+    },
+    {
+      cmd: 'choco',
+      title: 'Chocolatey 包管理器',
+      cat: '系统',
+      desc: '社区包管理器，需先安装 Chocolatey；常用 install/upgrade/list 管理软件。',
+      usage: 'choco <install|upgrade|list> [包名]',
+      example: 'choco install git -y\nchoco upgrade all -y\nchoco list --local-only',
+      tags: ['choco', 'chocolatey', '包管理', '安装']
+    },
+    {
+      cmd: 'Get-ChildItem -Recurse',
+      title: '递归列出文件',
+      cat: 'PowerShell',
+      desc: '递归遍历目录，可配合 -Filter、-Include、-Exclude 精确筛选。',
+      usage: 'Get-ChildItem <路径> -Recurse [-Filter <模式>]',
+      example: 'Get-ChildItem -Recurse -Filter *.log\nGet-ChildItem C:\\src -Recurse -Include *.ps1,*.psm1\nGet-ChildItem -Recurse -File | Measure-Object Length -Sum',
+      tags: ['Get-ChildItem', '递归', '文件', '筛选']
+    },
+    {
+      cmd: 'Where-Object',
+      title: '按条件过滤对象',
+      cat: 'PowerShell',
+      desc: '在管道中按属性条件过滤对象，别名 where/?；支持比较和脚本块。',
+      usage: '<对象> | Where-Object { <条件> }',
+      example: 'Get-Process | Where-Object { $_.CPU -gt 100 }\nGet-ChildItem | Where-Object Length -gt 1MB\nGet-Service | Where-Object Status -eq "Running"',
+      tags: ['Where-Object', '过滤', '管道', '条件']
+    },
+    {
+      cmd: 'ForEach-Object',
+      title: '逐项处理对象',
+      cat: 'PowerShell',
+      desc: '对管道中的每个对象执行脚本块，别名 foreach/%；常用于批量操作。',
+      usage: '<对象> | ForEach-Object { <操作> }',
+      example: '1..3 | ForEach-Object { "item $_" }\nGet-ChildItem *.log | ForEach-Object { $_.Name }\nGet-Process | ForEach-Object { $_.ProcessName }',
+      tags: ['ForEach-Object', '循环', '管道', '批量']
+    },
+    {
+      cmd: 'Measure-Object',
+      title: '统计数量与聚合',
+      cat: 'PowerShell',
+      desc: '统计对象数量、求和、平均、最大最小，常用于文件大小或日志行数统计。',
+      usage: '<对象> | Measure-Object [属性] [-Sum] [-Average]',
+      example: 'Get-ChildItem | Measure-Object\nGet-ChildItem -Recurse -File | Measure-Object Length -Sum\nGet-Content app.log | Measure-Object -Line',
+      tags: ['Measure-Object', '统计', '求和', '计数']
+    },
+    {
+      cmd: 'Export-Csv',
+      title: '导出为 CSV',
+      cat: 'PowerShell',
+      desc: '把对象导出为 CSV 文件，-NoTypeInformation 去掉类型头，便于 Excel 或脚本处理。',
+      usage: '<对象> | Export-Csv <文件> -NoTypeInformation [-Encoding UTF8]',
+      example: 'Get-Process | Export-Csv procs.csv -NoTypeInformation\nGet-Service | Export-Csv svc.csv -NoTypeInformation -Encoding UTF8\nGet-ChildItem | Select-Object Name,Length | Export-Csv files.csv -NoTypeInformation',
+      tags: ['Export-Csv', 'CSV', '导出', '报表']
+    },
+    {
+      cmd: 'ConvertTo-Json',
+      title: '转换为 JSON',
+      cat: 'PowerShell',
+      desc: '把对象序列化为 JSON，-Depth 控制嵌套深度，调用 API 前常用。',
+      usage: '<对象> | ConvertTo-Json [-Depth N]',
+      example: 'Get-Process | Select-Object -First 1 | ConvertTo-Json\n@{ name="web"; port=80 } | ConvertTo-Json\nGet-ChildItem | Select-Object Name,Length | ConvertTo-Json -Depth 3',
+      tags: ['ConvertTo-Json', 'JSON', '序列化', 'API']
+    },
+    {
+      cmd: 'Invoke-RestMethod -Method',
+      title: '发送 REST 请求',
+      cat: 'PowerShell',
+      desc: '指定 HTTP 方法调用 API，自动解析 JSON 响应；-Body 常配合 ConvertTo-Json。',
+      usage: 'Invoke-RestMethod -Method <GET|POST|PUT|DELETE> -Uri <URL> [-Body <数据>]',
+      example: 'Invoke-RestMethod -Method Get -Uri https://api.example.com/users\nInvoke-RestMethod -Method Post -Uri https://api.example.com/users -Body (@{name="a"} | ConvertTo-Json) -ContentType "application/json"\nInvoke-RestMethod -Method Delete -Uri https://api.example.com/users/1',
+      tags: ['Invoke-RestMethod', 'REST', 'HTTP', 'API']
+    },
+    {
+      cmd: 'Start-Process',
+      title: '启动进程',
+      cat: 'PowerShell',
+      desc: '启动新进程，可指定参数、工作目录、窗口样式，-Wait 等待结束，-Verb RunAs 请求提权。',
+      usage: 'Start-Process <程序> [-ArgumentList <参数>] [-Wait]',
+      example: 'Start-Process notepad\nStart-Process powershell -ArgumentList "-NoProfile","-Command","Get-Date"\nStart-Process setup.exe -Wait\nStart-Process powershell -Verb RunAs',
+      tags: ['Start-Process', '启动', '进程', '提权']
+    },
+    {
+      cmd: 'chcp',
+      title: '查看或切换代码页',
+      cat: '系统',
+      desc: 'chcp 显示或设置控制台代码页（code page），影响中文等非 ASCII 字符的显示与输入。简体中文 Windows 的 ANSI 代码页通常是 936（GBK），UTF-8 是 65001。切换只对当前控制台窗口有效，关闭即失效；脚本中切换 UTF-8 可避免中文乱码，但也要注意部分老程序在 65001 下字体或输入异常。',
+      usage: 'chcp [代码页]',
+      example: 'chcp\n# 查看当前代码页\n\nchcp 65001\n# 切换为 UTF-8（解决乱码常用）\n\nchcp 936\n# 切回简体中文 GBK\n\nchcp 65001 >nul && type utf8.txt\n# 临时切 UTF-8 后再输出文件，避免提示信息干扰',
+      tags: ['代码页', '编码', 'UTF-8', '乱码', 'chcp']
+    },
+    {
+      cmd: 'title',
+      title: '设置窗口标题',
+      cat: '系统',
+      desc: 'title 修改当前 CMD 控制台窗口的标题栏文字，常用于批处理中标识正在执行的任务或环境，避免开多个窗口时分不清。只影响当前窗口，不持久保存。PowerShell 中对应 $Host.UI.RawUI.WindowTitle。',
+      usage: 'title <标题文字>',
+      example: 'title 生产部署 - 请勿关闭\n# 设置窗口标题\n\ntitle %COMPUTERNAME% - 运维终端\n# 用环境变量拼标题\n\ntitle\n# 不带参数在当前实现中通常不改变标题（视版本）\n\ntitle Build %DATE% %TIME%\n# 显示构建时间，便于区分多个窗口',
+      tags: ['窗口', '标题', '批处理', 'title']
+    },
+    {
+      cmd: 'color',
+      title: '设置控制台前景/背景色',
+      cat: '系统',
+      desc: 'color 设置 CMD 控制台的文字与背景颜色，参数为两位十六进制：第一位背景、第二位前景。0 黑、1 蓝、2 绿、3 青、4 红、5 紫、6 黄、7 白、8-15 为对应亮色。color 07 恢复默认黑底白字；不带参数显示当前配色。只影响当前窗口，误设成同色可先用 color 07 恢复。',
+      usage: 'color [背景][前景]',
+      example: 'color\n# 显示当前配色\n\ncolor 0A\n# 黑底亮绿（经典终端配色）\n\ncolor 1F\n# 蓝底亮白\n\ncolor 07\n# 恢复默认黑底白字\n\ncolor 4E\n# 红底黄字，用于醒目警示窗口',
+      tags: ['颜色', '控制台', '配色', 'color']
+    },
+    {
+      cmd: 'choice',
+      title: '交互式选择（批处理）',
+      cat: '系统',
+      desc: 'choice 在批处理中提示用户按键选择，并通过 errorlevel 返回所选序号（从 1 开始，按选项顺序）。/c 指定候选键、/n 不显示选项列表、/t 超时秒数与 /d 默认选项、/m 自定义提示。没有 choice 的极老系统可用 set /p 代替，但 choice 更适合做 Yes/No 或菜单分支。',
+      usage: 'choice [/c 选项] [/n] [/t 秒 /d 默认] [/m 提示]',
+      example: 'choice /c YN /m "继续执行吗"\nif errorlevel 2 goto cancel\nif errorlevel 1 goto run\n# Y 返回 1，N 返回 2\n\nchoice /c 123 /t 10 /d 1 /m "请选择"\n# 10 秒无输入默认选 1\n\nchoice /c YN /n /m "覆盖文件? (Y/N) "\nif errorlevel 2 exit /b\n# 不显示选项列表的简洁写法',
+      tags: ['交互', '选择', '批处理', 'errorlevel', 'choice']
+    },
+    {
+      cmd: 'waitfor',
+      title: '等待信号同步',
+      cat: '系统',
+      desc: 'waitfor 通过命名信号在机器之间或本机进程之间做同步：一端 waitfor 阻塞等待，另一端用 waitfor /si 发送信号。常用于批处理编排多台机器、等待某个部署步骤完成。/t 设置超时秒数，超时返回非零。信号名在同一网段内可能被同名信号误触发，命名要有辨识度。',
+      usage: 'waitfor [/t 超时秒] 信号名 | waitfor /si 信号名',
+      example: 'waitfor /t 300 DeployDone\n# 最多等 300 秒，直到收到 DeployDone 信号\n\nwaitfor /si DeployDone\n# 发送信号，唤醒等待方\n\nstart /b cmd /c "waitfor Ready && echo 收到"\n# 后台等待并打印结果\n\nif errorlevel 1 echo 等待超时\n# 判断是否超时',
+      tags: ['同步', '信号', '等待', '批处理', 'waitfor']
+    },
+    {
+      cmd: 'cipher',
+      title: 'EFS 文件加密',
+      cat: '文件',
+      desc: 'cipher 管理 Windows EFS（加密文件系统）：/e 加密、/d 解密、/s:目录 递归处理、/a 只处理文件。/c 查看加密状态。EFS 与用户账户和证书绑定，重装系统或换账户前务必先导出证书，否则数据可能无法恢复。它不同于 BitLocker（整盘加密），只加密指定文件/目录。',
+      usage: 'cipher [/e|/d] [/s:目录] [/a] [路径]',
+      example: 'cipher /c secret.txt\n# 查看文件是否加密及证书信息\n\ncipher /e /a /s:D:\\private\n# 递归加密目录下的文件\n\ncipher /d /s:D:\\private\n# 递归解密\n\ncipher /x D:\\backup\\efs.bak\n# 备份 EFS 证书与密钥（重要）',
+      tags: ['EFS', '加密', '解密', '证书', 'cipher']
+    },
+    {
+      cmd: 'certutil',
+      title: '证书与哈希工具',
+      cat: '系统',
+      desc: 'certutil 是 Windows 内置的证书管理工具，也常被用来计算文件哈希：-hashfile 文件 算法（MD5/SHA1/SHA256）。证书相关：-store 查看证书库、-dump 导出、-addstore 导入、-urlcache -split -f 下载文件。它能做 base64 编解码（-encode/-decode）。计算哈希用于校验下载完整性非常实用，且无需额外安装。',
+      usage: 'certutil [-hashfile 文件 算法 | -store | -addstore 库 证书 | -encode/-decode]',
+      example: 'certutil -hashfile setup.exe SHA256\n# 计算文件 SHA-256 校验值\n\ncertutil -hashfile data.iso MD5\n# 计算 MD5（兼容旧校验值）\n\ncertutil -store My\n# 查看“个人”证书库\n\ncertutil -addstore Root ca.cer\n# 把证书导入“受信任的根证书颁发机构”\n\ncertutil -urlcache -split -f https://example.com/a.zip a.zip\n# 用 certutil 下载文件',
+      tags: ['证书', '哈希', 'SHA256', '校验', 'certutil']
+    },
+    {
+      cmd: 'bitsadmin',
+      title: '后台智能传输（BITS）',
+      cat: '网络',
+      desc: 'bitsadmin 管理 BITS（后台智能传输服务）下载/上传任务，特点是断点续传、限速、后台运行，重启后可继续。旧语法：/transfer 任务名 URL 目标文件、/monitor 跟踪进度、/complete 完成、/cancel 取消。新系统更推荐 PowerShell 的 Start-BitsTransfer，bitsadmin 在新版 Windows 中已标记弃用但仍可用。',
+      usage: 'bitsadmin /transfer 任务名 URL 目标文件 | /monitor | /cancel 任务名',
+      example: 'bitsadmin /transfer myjob https://example.com/big.iso D:\\big.iso\n# 创建并执行下载任务\n\nbitsadmin /monitor\n# 实时查看所有任务进度\n\nbitsadmin /list /allusers\n# 列出所有用户的任务\n\nbitsadmin /cancel myjob\n# 取消指定任务\n\nStart-BitsTransfer -Source https://example.com/a.zip -Destination D:\\a.zip\n# PowerShell 中的现代替代写法',
+      tags: ['下载', '后台传输', '断点续传', 'BITS', 'bitsadmin']
+    },
+    {
+      cmd: 'wevtutil',
+      title: '事件日志命令行管理',
+      cat: '系统',
+      desc: 'wevtutil 查询、导出、清空 Windows 事件日志。el 列出日志、qe 查询事件（可用 /q:"*[System[(Level=1)]]" 过滤）、epl 导出为 evtx、cl 清空（不可恢复）、gli 查看日志配置。排查蓝屏、服务崩溃、登录失败时很有用；导出后用事件查看器打开分析。清空审计日志会影响取证，生产环境慎用。',
+      usage: 'wevtutil {el|qe|epl|cl|gli} [日志名] [选项]',
+      example: 'wevtutil el\n# 列出所有事件日志名称\n\nwevtutil qe System /c:20 /rd:true /f:text\n# 最近 20 条系统日志（文本格式）\n\nwevtutil qe Security /q:"*[System[(EventID=4625)]]" /f:text\n# 查询登录失败事件\n\nwevtutil epl System D:\\logs\\system.evtx\n# 导出系统日志\n\nwevtutil cl Application\n# 清空应用程序日志（谨慎）',
+      tags: ['事件日志', 'evtx', '审计', '排障', 'wevtutil']
+    },
+    {
+      cmd: 'gpupdate',
+      title: '刷新组策略',
+      cat: '系统',
+      desc: 'gpupdate 强制立即应用组策略，/force 重新应用所有设置（而不只是有变化的），/target:user|computer 只刷新用户或计算机策略，/logoff 与 /boot 在需要时提示注销或重启。修改域策略或本地策略后，等待默认刷新周期太久时用它立即生效。部分策略（如软件安装、驱动）仍需重启。',
+      usage: 'gpupdate [/force] [/target:user|computer] [/logoff] [/boot]',
+      example: 'gpupdate /force\n# 立即重新应用全部组策略\n\ngpupdate /target:computer /force\n# 只刷新计算机策略\n\ngpupdate /force /logoff\n# 刷新后若需要则注销\n\ngpupdate /force /boot\n# 刷新后若需要则重启',
+      tags: ['组策略', 'GPO', '刷新', '域', 'gpupdate']
+    },
+    {
+      cmd: 'gpresult',
+      title: '查看组策略应用结果',
+      cat: '系统',
+      desc: 'gpresult 报告当前用户/计算机实际应用了哪些组策略，以及策略来自哪个 GPO。/r 生成摘要，/h 输出 HTML 报告（最直观），/v 详细模式，/scope:user|computer 限定范围。排查“策略为什么没生效”时先看 gpresult，确认策略是否被拒绝、被后面的 GPO 覆盖。',
+      usage: 'gpresult [/r | /h 报告.html] [/v] [/scope:user|computer]',
+      example: 'gpresult /r\n# 查看应用的策略摘要\n\ngpresult /h report.html\n# 生成完整 HTML 报告并用浏览器打开\n\ngpresult /r /scope:computer\n# 只看计算机策略\n\ngpresult /v /scope:user\n# 用户策略的详细结果（含被拒绝的 GPO）',
+      tags: ['组策略', 'GPO', '排查', '报告', 'gpresult']
+    },
+    {
+      cmd: 'ssh',
+      title: 'OpenSSH 客户端',
+      cat: '网络',
+      desc: 'Windows 10/11 与 Server 2019+ 自带 OpenSSH 客户端，用法与 Linux 一致。-p 端口、-i 私钥、-L 本地端口转发、-D 动态代理、-J 跳板机。配置文件在 %USERPROFILE%\\.ssh\\config，可定义主机别名与密钥。首次连接会提示确认主机指纹；密钥登录前需把公钥放到服务端 authorized_keys。',
+      usage: 'ssh [-p 端口] [-i 私钥] [用户@]主机 [命令]',
+      example: 'ssh user@192.168.1.10\n# 登录远程主机\n\nssh -p 2222 -i C:\\Users\\me\\.ssh\\id_ed25519 user@host\n# 指定端口与私钥\n\nssh -L 8080:localhost:80 user@host\n# 本地 8080 转发到远端 80\n\nssh -J jump@bastion user@internal\n# 经跳板机连接内网主机\n\nssh user@host "df -h"\n# 远程执行单条命令并返回',
+      tags: ['SSH', '远程', '登录', '密钥', 'OpenSSH']
+    },
+    {
+      cmd: 'scp',
+      title: '安全复制文件（SCP）',
+      cat: '网络',
+      desc: 'scp 基于 SSH 在本地与远程之间复制文件或目录，语法与 cp 类似但主机用 冒号 分隔。-r 递归复制目录、-P 指定端口（注意大写）、-i 指定私钥、-C 压缩传输。新版 OpenSSH 默认走 SFTP 协议。大量文件或需要断点续传时，rsync 更合适，但 Windows 默认不带 rsync。',
+      usage: 'scp [-r] [-P 端口] [-i 私钥] 源 目标',
+      example: 'scp .\\app.zip user@host:/opt/app/\n# 上传文件到远端目录\n\nscp user@host:/var/log/app.log .\\\n# 下载远端文件到当前目录\n\nscp -r .\\dist user@host:/var/www/\n# 递归上传整个目录\n\nscp -P 2222 -i C:\\Users\\me\\.ssh\\id_ed25519 a.txt user@host:~/\n# 指定端口与私钥\n\nscp user@host:"/path/with space/*.log" .\\logs\\\n# 远端路径含空格时用引号包住',
+      tags: ['SCP', '复制', '上传', '下载', 'SSH']
+    },
+    {
+      cmd: 'net share',
+      title: '管理共享文件夹',
+      cat: '网络',
+      desc: 'net share 查看、创建、删除 SMB 共享。不带参数列出共享；共享名=路径 创建；/delete 删除；/grant:用户,权限 授权（如 READ/CHANGE/FULL）。删除共享只是取消共享，不会删除磁盘上的文件。创建共享通常需要管理员权限，且要确认防火墙已放行“文件和打印机共享”。',
+      usage: 'net share [共享名=路径 [/grant:用户,权限]] | net share 共享名 /delete',
+      example: 'net share\n# 列出当前所有共享\n\nnet share docs=D:\\share\\docs /grant:alice,READ\n# 创建只读共享\n\nnet share team=D:\\share\\team /grant:Everyone,CHANGE\n# 创建可写共享（权限从宽需谨慎）\n\nnet share docs /delete\n# 删除共享（不删除文件）\n\nnet share docs /delete /y\n# 直接删除不提示',
+      tags: ['共享', 'SMB', '文件共享', 'net share']
+    },
+    {
+      cmd: 'net view',
+      title: '浏览网络中的计算机/共享',
+      cat: '网络',
+      desc: 'net view 查看网络中的计算机、某台主机的共享资源或域内主机。不带参数列出当前域/工作组内的计算机（依赖网络浏览或 WS-Discovery，现代网络常因禁用 SMBv1 而列表为空）。\\\\主机 查看其共享，/domain 查看域。列表为空不代表网络不通，更可靠的是直接访问 \\\\主机\\共享 或用 ping、Test-NetConnection 验证。',
+      usage: 'net view [\\\\主机 | /domain[:域名]]',
+      example: 'net view\n# 列出当前工作组/域内的计算机\n\nnet view \\\\fileserver\n# 查看指定主机的共享列表\n\nnet view /domain\n# 列出所有域\n\nnet view /domain:corp\n# 查看指定域内的计算机\n\nnet use Z: \\\\fileserver\\docs\n# 映射共享为盘符（配合使用）',
+      tags: ['网络浏览', '共享', 'SMB', '工作组', 'net view']
+    },
+    {
+      cmd: 'net config',
+      title: '查看/设置工作站服务配置',
+      cat: '网络',
+      desc: 'net config 查看或修改工作站（workstation）与服务器（server）服务参数。server /SRVCOMMENT 设置服务器注释，/AUTODISCONNECT 空闲断开分钟数，workstation /CHARCOUNT 与 /CHARTIME 控制字符缓冲。多数参数需重启服务才生效。日常排障更常用 net config workstation 查看当前登录域、计算机名与登录信息。',
+      usage: 'net config [workstation|server] [选项]',
+      example: 'net config workstation\n# 查看工作站配置与登录信息\n\nnet config server\n# 查看服务器服务配置\n\nnet config server /SRVCOMMENT:"文件服务器"\n# 设置服务器注释（需管理员）\n\nnet config server /AUTODISCONNECT:15\n# 空闲 15 分钟断开会话（需重启服务）',
+      tags: ['网络配置', 'workstation', 'server', 'net config']
+    },
+    {
+      cmd: 'reg delete',
+      title: '删除注册表键或值',
+      cat: '注册表',
+      desc: 'reg delete 删除注册表键或值。/v 删除指定值，/ve 删除默认值，/va 删除某键下全部值，/f 不提示确认。不带 /v 且不指定 /va 时删除整个键（含子键）。删除 HKLM 下的项通常需要管理员权限；误删可能影响系统或软件，操作前先用 reg export 备份。',
+      usage: 'reg delete <键路径> [/v 值名 | /ve | /va] [/f]',
+      example: 'reg delete "HKCU\\Software\\MyApp" /v Theme /f\n# 删除指定值\n\nreg delete "HKCU\\Software\\MyApp" /ve /f\n# 删除默认值\n\nreg delete "HKCU\\Software\\MyApp" /va /f\n# 删除该键下所有值（保留键）\n\nreg delete "HKCU\\Software\\OldApp" /f\n# 删除整个键及其子键\n\nreg export "HKCU\\Software\\MyApp" backup.reg\n# 删除前先备份',
+      tags: ['reg', 'delete', '注册表', '删除']
+    },
+    {
+      cmd: 'reg export',
+      title: '导出注册表',
+      cat: '注册表',
+      desc: 'reg export 把指定键（含子键）导出为 .reg 文件，便于备份或迁移。/y 覆盖已存在的文件。导出的是键下所有值；恢复用 reg import。系统级备份也可用 reg export HKLM\\... 分项导出。注意导出的 .reg 含明文数据，妥善保管。',
+      usage: 'reg export <键路径> <文件.reg> [/y]',
+      example: 'reg export "HKCU\\Software\\MyApp" myapp.reg\n# 导出用户配置\n\nreg export "HKLM\\Software\\MyApp" myapp.reg /y\n# 导出并覆盖已有备份\n\nreg export "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" run.reg\n# 备份开机自启项\n\nreg export "HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip" tcpip.reg\n# 备份网络配置',
+      tags: ['reg', 'export', '注册表', '备份', '导出']
+    },
+    {
+      cmd: 'reg import',
+      title: '导入注册表',
+      cat: '注册表',
+      desc: 'reg import 把 .reg 文件内容合并进注册表，对应文件右键“合并”。导入会直接修改现有键值，可能覆盖同名项；写入 HKLM 需管理员权限。导入前建议先 reg export 备份目标键，便于回滚。远程注册表服务未启动或权限不足时会失败。',
+      usage: 'reg import <文件.reg>',
+      example: 'reg import myapp.reg\n# 导入注册表文件\n\nreg import settings.reg\n# 应用设置（建议先备份相关键）\n\nreg export "HKCU\\Software\\MyApp" before.reg\nreg import myapp.reg\n# 先备份再导入，便于对比回滚',
+      tags: ['reg', 'import', '注册表', '恢复', '导入']
+    },
+    {
+      cmd: 'start /b',
+      title: '后台启动程序（不新开窗口）',
+      cat: '进程',
+      desc: 'start /b 在当前控制台后台启动程序，不新建窗口，输出会混入当前控制台。适合批处理中并行启动多个任务；配合 /wait 可等待完成。注意 /b 并不真正脱离父进程，关闭父窗口时子进程可能受影响。需要完全独立运行可用 start "" 或计划任务。',
+      usage: 'start /b [选项] 程序 [参数]',
+      example: 'start /b notepad.exe\n# 后台启动记事本，不弹新窗口\n\nstart /b /wait build.bat\n# 后台启动并等待其结束\n\nstart /b cmd /c "ping 127.0.0.1 -n 60 >nul"\n# 后台延时 60 秒\n\nstart /b python server.py > server.log 2>&1\n# 后台运行服务并把输出写入日志',
+      tags: ['后台', '启动', '批处理', 'start', '不阻塞']
+    },
+    {
+      cmd: 'defrag',
+      title: '磁盘碎片整理/优化',
+      cat: '磁盘',
+      desc: 'defrag 对机械硬盘做碎片整理，对 SSD 执行 TRIM/优化（并非真的“整理”）。/C 处理所有卷、/O 按介质类型优化（推荐）、/A 只分析、/V 详细输出、/U 显示进度。SSD 频繁整理无益且增加写入，Windows 会自动调度。可配合 Optimize-Volume 使用，图形界面在“碎片整理和优化驱动器”。',
+      usage: 'defrag <卷> [/O] [/A] [/V] [/U]',
+      example: 'defrag C: /A\n# 只分析 C 盘碎片情况\n\ndefrag C: /O\n# 按介质类型优化（HDD 整理、SSD 发 TRIM）\n\ndefrag /C /O /U\n# 优化所有卷并显示进度\n\ndefrag C: /V\n# 详细模式输出',
+      tags: ['碎片', '整理', '优化', 'TRIM', 'defrag']
+    },
+    {
+      cmd: 'compact',
+      title: 'NTFS 文件压缩',
+      cat: '磁盘',
+      desc: 'compact 查看或设置 NTFS 压缩属性（与 zip 不同，是文件系统级透明压缩）。/c 压缩、/u 解压、/s:目录 递归、/a 只处理文件、/f 强制压缩已标记但未压缩的文件、/i 忽略错误。适合压缩日志、归档等不常改的大文本；对已压缩格式（jpg、zip）基本无效，反而增加 CPU。部分系统文件不能压缩。',
+      usage: 'compact [/c|/u] [/s:目录] [/a] [路径]',
+      example: 'compact query D:\\archive\\*.log\n# 查看指定文件的压缩状态\n\ncompact /c /s:D:\\archive\n# 递归压缩目录\n\ncompact /u /s:D:\\archive\\*.log\n# 只解压匹配的文件\n\ncompact /c /a /i /s:D:\\logs\n# 递归压缩文件并忽略错误',
+      tags: ['压缩', 'NTFS', '磁盘', '空间', 'compact']
+    },
+    {
+      cmd: 'Test-Path',
+      title: '检查路径是否存在',
+      cat: 'PowerShell',
+      desc: 'Test-Path 判断文件、目录、注册表键或驱动器是否存在，返回 True/False。-PathType Leaf 只匹配文件、Container 只匹配目录；-IsValid 只校验路径语法而不要求存在。脚本里做前置判断、避免报错时最常用。',
+      usage: 'Test-Path -Path <路径> [-PathType Leaf|Container] [-IsValid]',
+      example: 'Test-Path C:\\Windows\\System32\n# 判断路径是否存在\n\nTest-Path D:\\data\\app.log -PathType Leaf\n# 只判断是否为文件\n\nTest-Path C:\\backup -PathType Container\n# 只判断是否为目录\n\nif (-not (Test-Path $dest)) { New-Item -ItemType Directory $dest }\n# 目录不存在则创建\n\nTest-Path "HKLM:\\Software\\MyApp"\n# 检查注册表键',
+      tags: ['Test-Path', '路径', '存在', '判断', 'PowerShell']
+    },
+    {
+      cmd: 'Group-Object',
+      title: '按属性分组统计',
+      cat: 'PowerShell',
+      desc: 'Group-Object（别名 group）把对象按属性值分组，输出每组名称与数量，常用于统计日志来源、进程名、扩展名分布。-NoElement 只输出计数不保留成员；-Property 可传多个属性做组合分组；再配合 Sort-Object Count -Descending 找占比最高的组。',
+      usage: '<对象> | Group-Object [-Property <属性>] [-NoElement]',
+      example: 'Get-Process | Group-Object ProcessName | Sort-Object Count -Descending | Select-Object -First 5\n# 进程数最多的前 5 个名字\n\nGet-ChildItem | Group-Object Extension -NoElement\n# 按扩展名统计文件数量\n\nGet-WinEvent -LogName System -MaxEvents 1000 | Group-Object LevelDisplayName\n# 按事件级别统计\n\nGet-ChildItem | Group-Object {$_.LastWriteTime.ToString("yyyy-MM")}\n# 按月份分组',
+      tags: ['Group-Object', '分组', '统计', '管道', 'PowerShell']
+    },
+    {
+      cmd: 'Import-Csv',
+      title: '导入 CSV 为对象',
+      cat: 'PowerShell',
+      desc: 'Import-Csv 把 CSV 文件读成对象，首行作为列名，每行一个对象，便于后续筛选、转换和批量操作。-Delimiter 指定分隔符、-Encoding 指定编码（中文注意用 UTF8）、-Header 为无表头文件自定义列名。配合 ForEach-Object 可批量建用户、发通知。',
+      usage: 'Import-Csv <文件> [-Delimiter <字符>] [-Encoding <编码>] [-Header <列名>]',
+      example: 'Import-Csv users.csv | Format-Table\n# 预览 CSV 内容\n\nImport-Csv users.csv -Encoding UTF8 | Where-Object Dept -eq "IT"\n# 按列筛选（中文需指定编码）\n\nImport-Csv data.csv -Delimiter ";"\n# 分号分隔的 CSV\n\nImport-Csv users.csv | ForEach-Object { New-ADUser -Name $_.Name -SamAccountName $_.Account }\n# 批量创建 AD 用户',
+      tags: ['Import-Csv', 'CSV', '导入', '批量', 'PowerShell']
+    },
+    {
+      cmd: 'ConvertFrom-Json',
+      title: '解析 JSON 字符串',
+      cat: 'PowerShell',
+      desc: 'ConvertFrom-Json 把 JSON 文本转成 PowerShell 对象，之后用点号或索引取值。读取 API 响应、配置文件时常用；配合 Invoke-RestMethod 时通常已自动解析，无需再次转换。-Depth 控制解析深度（较新版本）。注意先确认输入是合法 JSON，否则会直接报错。',
+      usage: '<JSON字符串> | ConvertFrom-Json [-Depth N]',
+      example: 'Get-Content config.json -Raw | ConvertFrom-Json\n# 读取并解析 JSON 配置文件\n\n(Invoke-WebRequest https://api.example.com/user).Content | ConvertFrom-Json\n# 手动解析响应内容\n\n$j = \'{"name":"web","ports":[80,443]}\' | ConvertFrom-Json\n$j.ports\n# 取嵌套数组\n\nGet-Content app.log | Where-Object { $_ -match "^\\{" } | ForEach-Object { $_ | ConvertFrom-Json }\n# 逐行解析 JSON 日志',
+      tags: ['ConvertFrom-Json', 'JSON', '解析', 'API', 'PowerShell']
+    },
+    {
+      cmd: 'Get-EventLog',
+      title: '读取经典事件日志',
+      cat: 'PowerShell',
+      desc: 'Get-EventLog 读取经典 Windows 事件日志（System、Application、Security），可按 -LogName、-Newest、-EntryType、-After/-Before、-InstanceId 筛选。它基于旧的事件日志 API，在新系统上对部分日志支持有限，完整功能推荐 Get-WinEvent。安全日志通常需管理员权限。',
+      usage: 'Get-EventLog -LogName <日志名> [-Newest N] [-EntryType Error] [-After 时间]',
+      example: 'Get-EventLog -LogName System -Newest 20\n# 最近 20 条系统日志\n\nGet-EventLog -LogName Application -EntryType Error -Newest 10\n# 最近 10 条应用错误\n\nGet-EventLog -LogName System -After (Get-Date).AddHours(-2)\n# 最近 2 小时的系统日志\n\nGet-EventLog -LogName Security -InstanceId 4625 -Newest 5\n# 最近 5 次登录失败（需管理员）',
+      tags: ['事件日志', 'Error', '排查', 'Get-EventLog', 'PowerShell']
+    },
+    {
+      cmd: 'Get-WinEvent',
+      title: '查询现代事件日志',
+      cat: 'PowerShell',
+      desc: 'Get-WinEvent 是现代事件日志查询命令，支持 XPath 与哈希表过滤，覆盖 Get-EventLog 不支持的新日志（如 Microsoft-Windows-*）。-LogName 指定日志、-MaxEvents 限制数量、-FilterXPath/-FilterHashtable 精确过滤、-FilterHashtable 可按时段与 ID 查询。排查蓝屏、服务崩溃、计划任务失败首选。',
+      usage: 'Get-WinEvent [-LogName <日志>] [-MaxEvents N] [-FilterHashtable @{...}]',
+      example: 'Get-WinEvent -LogName System -MaxEvents 20\n# 最近 20 条系统事件\n\nGet-WinEvent -FilterHashtable @{LogName="System"; Id=41; StartTime=(Get-Date).AddDays(-7)}\n# 近 7 天异常关机事件\n\nGet-WinEvent -FilterHashtable @{LogName="Application"; Level=2} -MaxEvents 10\n# 最近 10 条错误级别事件\n\nGet-WinEvent -ListLog * | Where-Object RecordCount -gt 0\n# 列出有内容的日志\n\nGet-WinEvent -LogName Security -MaxEvents 5 | Format-List TimeCreated,Id,Message\n# 详细查看安全事件',
+      tags: ['事件日志', 'FilterHashtable', '排障', 'Get-WinEvent', 'PowerShell']
+    },
+    {
+      cmd: 'Out-File',
+      title: '输出到文件',
+      cat: 'PowerShell',
+      desc: 'Out-File 把管道输出写入文件，-Encoding 指定编码、-Append 追加、-Width 控制行宽（避免表格被截断）、-NoClobber 不覆盖已有文件。-Force 可覆盖只读文件。只是把对象转成文本，若后续还要处理对象请用 Export-Csv/ConvertTo-Json；重定向 > 本质也走 Out-File。',
+      usage: '<对象> | Out-File <文件> [-Encoding UTF8] [-Append] [-Width N]',
+      example: 'Get-Process | Out-File procs.txt\n# 进程列表写入文件\n\nGet-ChildItem -Recurse | Out-File -Encoding UTF8 files.txt\n# 中文安全需显式指定 UTF8\n\n"任务完成 $(Get-Date)" | Out-File -Append run.log\n# 追加日志\n\nGet-Service | Out-File svc.txt -Width 200\n# 加宽避免列被截断\n\nGet-Content a.txt | Out-File b.txt -NoClobber\n# 目标已存在则报错而不覆盖',
+      tags: ['Out-File', '输出', '文件', '编码', 'PowerShell']
+    },
+    {
+      cmd: 'Tee-Object',
+      title: '同时输出到屏幕与文件',
+      cat: 'PowerShell',
+      desc: 'Tee-Object（别名 tee）把管道数据一边继续传给后续命令、一边写入文件或变量，适合既要实时看输出又要留档。-FilePath 写文件、-Variable 存入变量、-Append 追加。与 Out-File 的区别是不截断管道，可继续处理。',
+      usage: '<对象> | Tee-Object -FilePath <文件> [-Append]',
+      example: 'Get-Process | Tee-Object -FilePath procs.txt | Select-Object -First 5\n# 存全部、屏显前 5\n\nGet-ChildItem | Tee-Object -Variable files | Measure-Object\n# 同时存变量并统计\n\nInvoke-WebRequest https://example.com/api | Tee-Object -FilePath resp.txt -Append\n# 追加记录响应\n\n1..10 | Tee-Object -FilePath nums.txt | ForEach-Object { $_ * 2 }\n# 原值存文件，屏幕显示两倍结果',
+      tags: ['Tee-Object', '管道', '日志', '输出', 'PowerShell']
+    },
+    {
+      cmd: 'Get-ADUser',
+      title: '查询 Active Directory 用户',
+      cat: '用户',
+      desc: 'Get-ADUser 查询域内用户对象，需安装 RSAT 的 ActiveDirectory 模块并能连到域控。-Identity 按 SAM 名/DN 查单个用户，-Filter 支持复杂条件，-Properties 指定要取出的属性（默认只返回常用字段），-SearchBase 限定 OU。批量导出时配合 -Properties * 或明确列出属性更省时。',
+      usage: 'Get-ADUser [-Identity <用户>] [-Filter <条件>] [-Properties <属性>] [-SearchBase <OU>]',
+      example: 'Get-ADUser -Identity alice\n# 查询指定用户\n\nGet-ADUser -Filter "Department -eq \'IT\'" -Properties Department,Title\n# 按部门筛选并显示额外属性\n\nGet-ADUser -Filter * -SearchBase "OU=Sales,DC=corp,DC=local"\n# 只查某个 OU 下的用户\n\nGet-ADUser -Filter { Enabled -eq $false } -Properties LastLogonDate\n# 查找已禁用账户\n\nGet-ADUser -Filter * -Properties * | Select-Object Name,SamAccountName | Export-Csv users.csv -NoTypeInformation',
+      tags: ['AD', 'Active Directory', '用户', '域', 'Get-ADUser']
+    },
+    {
+      cmd: 'Get-LocalUser',
+      title: '查看本地用户账户',
+      cat: '用户',
+      desc: 'Get-LocalUser（Windows PowerShell 5.1+/PowerShell 7 的 LocalAccounts 模块）列出本地用户及启用状态、上次登录等，无需 AD 环境。-Name 查指定用户；配合 Where-Object 筛选已禁用或从不登录的账户。修改密码、启停账户用 Set-LocalUser，创建用 New-LocalUser。',
+      usage: 'Get-LocalUser [-Name <用户名>]',
+      example: 'Get-LocalUser\n# 列出所有本地用户\n\nGet-LocalUser -Name Administrator\n# 查看指定账户状态\n\nGet-LocalUser | Where-Object Enabled -eq $false\n# 找出已禁用的账户\n\nGet-LocalUser | Select-Object Name,Enabled,LastLogon\n# 摘要列表\n\nSet-LocalUser -Name guest -PasswordNeverExpires $true\n# 修改账户策略（需管理员）',
+      tags: ['本地用户', '账户', '状态', 'Get-LocalUser', 'PowerShell']
+    },
+    {
+      cmd: 'Get-SmbShare',
+      title: '查看 SMB 共享',
+      cat: '网络',
+      desc: 'Get-SmbShare 列出本机（或 -CimSession 指定远程主机）的 SMB 共享，含名称、路径、描述与特殊共享（如 C$、ADMIN$）。-Name 查单个共享；配合 Get-SmbShareAccess 查看权限。相比 net share 输出是对象，便于筛选与导出。',
+      usage: 'Get-SmbShare [-Name <共享名>] [-CimSession <会话>]',
+      example: 'Get-SmbShare\n# 列出所有共享\n\nGet-SmbShare -Name docs\n# 查看指定共享\n\nGet-SmbShare | Where-Object Name -notlike "*$"\n# 排除管理共享（C$、IPC$ 等）\n\nGet-SmbShare -Name docs | Get-SmbShareAccess\n# 查看该共享的访问权限\n\nGet-SmbShare | Select-Object Name,Path,Description | Export-Csv shares.csv -NoTypeInformation',
+      tags: ['SMB', '共享', '权限', 'Get-SmbShare', 'PowerShell']
+    },
+    {
+      cmd: 'New-SmbShare',
+      title: '创建 SMB 共享',
+      cat: '网络',
+      desc: 'New-SmbShare 创建 SMB 共享，-Path 指定本地目录、-Name 共享名、-FullAccess/-ChangeAccess/-ReadAccess 授权账户。需管理员权限，且目录必须存在。授权用 DOMAIN\\user 或 Everyone；最小权限原则下优先只给必需账户。-ScopeName 可指定共享作用域。删除用 Remove-SmbShare。',
+      usage: 'New-SmbShare -Name <共享名> -Path <路径> [-ReadAccess <账户>] [-ChangeAccess <账户>]',
+      example: 'New-SmbShare -Name docs -Path D:\\share\\docs -ReadAccess "CORP\\Domain Users"\n# 创建只读共享\n\nNew-SmbShare -Name team -Path D:\\share\\team -ChangeAccess "CORP\\devs"\n# 创建可写共享\n\nNew-SmbShare -Name pub -Path D:\\share\\pub -FullAccess "CORP\\admins"\n# 管理员完全控制\n\nGet-SmbShare -Name docs | Get-SmbShareAccess\n# 创建后核对权限\n\nRemove-SmbShare -Name docs -Force\n# 删除共享（不删文件）',
+      tags: ['SMB', '共享', '创建', '权限', 'New-SmbShare']
     }
   ];
 

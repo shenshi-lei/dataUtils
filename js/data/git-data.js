@@ -645,14 +645,14 @@
       tags: ['拉取', '更新', '同步', 'fetch', 'merge', 'rebase', 'ff-only']
     },
     {
-      cmd: 'git pull --rebase',
-      title: '拉取并变基（远程类单列）',
+      cmd: 'git pull --rebase --autostash',
+      title: '拉取变基并自动暂存改动',
       cat: '远程',
-      desc: '拉取远程更新后将本地提交变基到远程分支之上，保持线性历史。与工作流中的组合命令对应，这里作为远程单命令单列。',
-      usage: 'git pull --rebase [远程名] [分支名]',
-      example: 'git pull --rebase\n# 拉取当前跟踪分支并 rebase\n\ngit pull --rebase origin main\n# 指定远程和分支\n\ngit pull --rebase --autostash\n# 自动暂存并恢复本地未提交改动',
-      pitfalls: '1. 会改写本地未推送提交的基底；不要对公共分支随意 rebase。\n2. 冲突可能按提交逐个出现：解决后 git add + git rebase --continue。\n3. 工作区不干净时先 stash/commit，或使用 --autostash。',
-      tags: ['pull', 'rebase', '同步', '线性历史', '远程']
+      desc: '在拉取并 rebase 前自动暂存未提交改动，完成后自动恢复，适合工作区有改动时同步远程。',
+      usage: 'git pull --rebase --autostash [远程名] [分支名]',
+      example: 'git pull --rebase --autostash\n# 自动暂存本地改动，rebase 后恢复\n\ngit config pull.rebase true\n# 让当前仓库默认 pull 使用 rebase\n\ngit config rebase.autoStash true\n# 默认自动暂存\n\ngit pull\n# 之后直接 pull 即可',
+      pitfalls: '1. autostash 恢复时可能冲突，需要手动解决并清理 stash。\n2. 不要对已推送的公共分支随意 rebase。\n3. 恢复失败时用 git stash list 查看并手动 apply。',
+      tags: ['pull', 'rebase', 'autostash', '暂存', '同步', '远程']
     },
     {
       cmd: 'git pull --ff-only',
@@ -1425,6 +1425,196 @@
       example: 'git fsck\n# 检查仓库完整性\n\ngit fsck --full\n# 更彻底检查\n\ngit fsck --no-reflogs\n# 不把 reflog 引用视为可达（排查悬空对象）',
       pitfalls: '1. 悬空对象（dangling）不一定是错误；可能是正常垃圾回收前的残留。\n2. 发现 missing/corrupt 对象时先备份仓库，再评估恢复方案。\n3. fsck 主要用于诊断，不会自动修复损坏对象。',
       tags: ['检查', '完整性', 'fsck', '悬空对象', '排查']
+    },
+    {
+      cmd: 'git diff --word-diff',
+      title: '按词对比改动',
+      cat: '查看',
+      desc: '以词为单位高亮差异，而不是整行对比，适合审阅文档、长行代码或格式化后的细微改动。可用 --word-diff-regex 自定义分词规则。',
+      usage: 'git diff --word-diff[=<模式>] [--word-diff-regex=<正则>] [-- 路径]',
+      example: 'git diff --word-diff\n# 按词显示未暂存改动\n\ngit diff --word-diff --staged\n# 按词查看已暂存改动\n\ngit diff --word-diff=porcelain -- README.md\n# 输出机器可解析的按词 diff（脚本用）',
+      pitfalls: '1. --word-diff 只改变展示方式，不改变实际 diff 内容。\n2. 长行或压缩后的 JS 文件建议配合 --word-diff-regex 指定分词规则。\n3. 默认模式下的增删标记可能不易读，可用 plain/color 模式调整。',
+      tags: ['diff', 'word-diff', '按词', '对比', '审阅', '文档']
+    },
+    {
+      cmd: 'git show --stat',
+      title: '查看提交改动统计',
+      cat: '查看',
+      desc: '显示某次提交（默认 HEAD）的改动摘要，包括文件列表和增删行数，不展开完整补丁。适合快速了解提交规模。',
+      usage: 'git show --stat [提交]',
+      example: 'git show --stat\n# 查看最近一次提交的文件变更统计\n\ngit show --stat --oneline HEAD~3\n# 查看倒数第 3 次提交的统计与说明\n\ngit show --stat v1.0.0\n# 查看标签指向提交的统计',
+      pitfalls: '1. --stat 只给摘要，查看具体改动用 git show 或加 -p。\n2. 大量重命名/格式化提交的统计数字可能失真，需结合 diff 判断。\n3. 指定提交不存在时会报错，先用 git log 确认。',
+      tags: ['show', 'stat', '统计', '提交', '摘要']
+    },
+    {
+      cmd: 'git push --tags',
+      title: '推送所有标签到默认远程',
+      cat: '标签',
+      desc: '不指定远程名时，把本地所有标签推送到当前分支的上游远程（通常是 origin）。依赖分支已配置上游，建议显式写远程名更稳妥。',
+      usage: 'git push --tags',
+      example: 'git push --tags\n# 把本地所有标签推到默认远程\n\ngit tag\n# 推送前先检查是否混入临时标签\n\ngit push origin --tags\n# 显式指定远程，避免依赖 upstream 配置',
+      pitfalls: '1. 会推送全部标签，包括临时/测试标签；推送前用 git tag 确认。\n2. 未配置上游时可能失败或推错远程，建议显式写 git push origin --tags。\n3. 远程已存在的同名标签可能拒绝更新，不要对发布标签强推。',
+      tags: ['push', 'tags', '标签', '全部', '远程']
+    },
+    {
+      cmd: 'git branch -u',
+      title: '设置分支上游（简写）',
+      cat: '分支',
+      desc: '为当前分支或指定本地分支设置上游跟踪分支，之后可直接 git push / git pull。-u 是 --set-upstream-to 的简写。',
+      usage: 'git branch -u <上游分支> [本地分支]',
+      example: 'git branch -u origin/main\n# 把当前分支的上游设为 origin/main\n\ngit branch -u origin/dev feature/login\n# 为指定本地分支设置上游\n\ngit branch -vv\n# 确认跟踪关系与 ahead/behind',
+      pitfalls: '1. 上游分支必须已存在，先 git fetch 再设置。\n2. 只改本地跟踪配置，不影响远程仓库。\n3. 设置错误的 upstream 会导致 push/pull 目标错误，设置后用 git branch -vv 检查。',
+      tags: ['branch', '-u', 'upstream', '上游', '跟踪']
+    },
+    {
+      cmd: 'git branch --set-upstream-to',
+      title: '设置分支上游（完整写法）',
+      cat: '分支',
+      desc: 'git branch -u 的完整形式，语义更清晰，适合脚本或需要可读性的命令；只修改本地跟踪配置。',
+      usage: 'git branch --set-upstream-to=<上游分支> [本地分支]',
+      example: 'git branch --set-upstream-to=origin/main\n# 当前分支跟踪 origin/main\n\ngit branch --set-upstream-to=origin/release release\n# 让本地 release 跟踪 origin/release\n\ngit push -u origin HEAD\n# 首次推送时一步完成推送和设置上游',
+      pitfalls: '1. 与 -u 等价，选一种团队习惯即可。\n2. 上游不存在时命令失败，先 fetch。\n3. 不要与 git push -u 混淆：后者推送并设置，前者只设置本地配置。',
+      tags: ['branch', 'set-upstream-to', 'upstream', '跟踪', '完整写法']
+    },
+    {
+      cmd: 'git stash -p',
+      title: '交互式暂存部分改动',
+      cat: '暂存',
+      desc: '以交互方式选择要 stash 的代码块，只保存部分改动，其余改动留在工作区。适合临时保存无关改动或拆分现场。',
+      usage: 'git stash push -p [-m "说明"] [-- 路径]',
+      example: 'git stash push -p -m "只暂存调试代码"\n# 逐个 hunk 选择 y/n/s/e/q\n\ngit stash list\n# 确认新条目\n\ngit stash show -p stash@{0}\n# 查看实际暂存的内容',
+      pitfalls: '1. 新文件默认不在 -p 范围，需先 git add -N。\n2. 选错 hunk 后可用 git restore <file> 调整工作区，再重新 stash。\n3. 二进制文件不支持交互分块。',
+      tags: ['stash', '-p', 'patch', '交互式', '部分暂存']
+    },
+    {
+      cmd: 'git submodule foreach',
+      title: '对所有子模块执行命令',
+      cat: '子模块',
+      desc: '遍历每个已初始化子模块并在其目录内执行指定命令，命令中可用 $name / $path / $sha1 / $toplevel 引用信息。适合批量拉取、切分支或检查状态。',
+      usage: 'git submodule foreach [--recursive] "<命令>"',
+      example: 'git submodule foreach "git fetch --all && git checkout main"\n# 每个子模块拉取并切到 main\n\ngit submodule foreach --recursive "git status -sb"\n# 递归检查所有子模块状态\n\ngit submodule foreach "echo $name: $sha1"\n# 打印子模块名和当前记录的提交',
+      pitfalls: '1. 默认只处理已初始化子模块，未 init 的不会执行。\n2. 命令在子模块目录内运行，路径相关操作要用 $toplevel / $displaypath。\n3. 任一子模块命令失败会中断后续，必要时在命令内自行容错。',
+      tags: ['submodule', 'foreach', '批量', '遍历', '子模块']
+    },
+    {
+      cmd: 'git notes',
+      title: '给提交附加备注',
+      cat: '基础',
+      desc: '在不改写提交本身的前提下，为提交对象附加说明（如评审结论、发布备注）。备注存放在独立引用 refs/notes 中，可单独推送。',
+      usage: 'git notes [add|show|append|remove|list] [提交]',
+      example: 'git notes add -m "已通过安全评审" HEAD\n# 给最新提交加备注\n\ngit notes show HEAD\n# 查看备注\n\ngit log --show-notes\n# 日志中显示备注\n\ngit push origin refs/notes/commits\n# 把备注推送到远程（默认不随 push 推送）',
+      pitfalls: '1. notes 默认不会随 git push 推送，需要显式 push refs/notes/*。\n2. 多人同时改同一提交的 notes 可能冲突，需按提示合并。\n3. notes 不改写提交 ID，但仍属于仓库数据，删除前确认。',
+      tags: ['notes', '备注', '提交', '元数据', 'refs/notes']
+    },
+    {
+      cmd: 'git filter-repo',
+      title: '重写仓库历史（清理大文件/敏感信息）',
+      cat: '排查',
+      desc: 'git-filter-repo 是官方推荐的历史重写工具，可删除文件、替换敏感字符串、拆分仓库，比 filter-branch 更快更安全。需要单独安装。',
+      usage: 'git filter-repo [--path <路径> --invert-paths] [--replace-text <规则文件>]',
+      example: 'git clone --mirror <url> repo.git && cd repo.git\n# 先在镜像克隆上操作，保留原始备份\n\ngit filter-repo --path secrets.env --invert-paths\n# 从全部历史中删除该文件\n\ngit filter-repo --replace-text replacements.txt\n# 按规则替换历史中的敏感字符串',
+      pitfalls: '1. 会改写全部提交 ID，所有协作者必须重新克隆；执行前备份镜像。\n2. 默认要求干净克隆，检测到未提交改动或多远程会拒绝，可用 --force。\n3. 清理后仍需轮换已泄露的密钥，历史删除不等于密钥失效。',
+      tags: ['filter-repo', '历史重写', '敏感信息', '大文件', '清理']
+    },
+    {
+      cmd: 'git lfs',
+      title: '大文件存储管理',
+      cat: '配置',
+      desc: 'Git LFS 用指针文件替代大文件，把真实内容存到独立存储，避免仓库膨胀。需要安装 git-lfs 并初始化。',
+      usage: 'git lfs install && git lfs track "<模式>"',
+      example: 'git lfs install\n# 启用 LFS（每台机器一次）\n\ngit lfs track "*.psd" "*.zip"\n# 跟踪大文件类型，写入 .gitattributes\n\ngit add .gitattributes design.psd\ngit commit -m "chore: 用 LFS 管理设计稿"\ngit lfs ls-files\n# 查看已被 LFS 管理的文件',
+      pitfalls: '1. 只有 add 时就已被 track 的文件才会进入 LFS，历史大文件需用 filter-repo 迁移。\n2. 克隆机器需安装 git-lfs，否则拿到的只是指针文件。\n3. LFS 存储和流量可能收费，注意配额。',
+      tags: ['lfs', '大文件', '指针', 'gitattributes', '存储']
+    },
+    {
+      cmd: 'git sparse-checkout',
+      title: '稀疏检出只取部分目录',
+      cat: '基础',
+      desc: '在大型 monorepo 中只检出需要的子目录，减少磁盘占用和文件扫描。cone 模式下按目录声明规则。',
+      usage: 'git sparse-checkout init --cone && git sparse-checkout set <目录...>',
+      example: 'git sparse-checkout init --cone\n# 启用 cone 模式稀疏检出\n\ngit sparse-checkout set apps/web libs/ui\n# 只保留这些目录（根目录文件仍保留）\n\ngit sparse-checkout list\n# 查看当前规则\n\ngit sparse-checkout disable\n# 恢复完整检出',
+      pitfalls: '1. 未检出的文件在磁盘上不存在，但仍保留在仓库历史中。\n2. cone 模式按目录工作，精确到文件的规则需用非 cone 模式。\n3. 切换分支时稀疏规则会保留，可能与新分支目录结构不匹配，必要时重设。',
+      tags: ['sparse-checkout', '稀疏检出', 'monorepo', '目录', '性能']
+    },
+    {
+      cmd: 'git credential',
+      title: '管理 HTTPS 凭据',
+      cat: '配置',
+      desc: '查看、填充、批准或拒绝 Git 凭据缓存，配合 credential.helper 使用。排查 HTTPS 反复要密码、缓存了错误账号时很有用。',
+      usage: 'git credential <fill|approve|reject|capability>',
+      example: 'git config --global credential.helper manager\n# Windows 用凭据管理器，macOS 用 osxkeychain\n\ngit credential fill <<EOF\nprotocol=https\nhost=github.com\nEOF\n# 查看将使用的凭据（会输出明文密码，注意环境）\n\ngit credential reject <<EOF\nprotocol=https\nhost=github.com\nEOF\n# 清除该主机的缓存凭据',
+      pitfalls: '1. fill 会输出明文密码，避免在共享终端或日志中执行。\n2. 不同平台的 helper 名称不同（manager/osxkeychain/libsecret）。\n3. 清除缓存后下次操作会重新提示输入。',
+      tags: ['credential', '凭据', 'HTTPS', '密码', 'helper']
+    },
+    {
+      cmd: 'git maintenance',
+      title: '仓库后台维护',
+      cat: '排查',
+      desc: '统一调度 gc、commit-graph、prefetch 等维护任务，可注册为系统定时任务，改善大仓库性能。',
+      usage: 'git maintenance <start|stop|run|register|unregister> [任务]',
+      example: 'git maintenance start\n# 注册系统定时维护（按平台使用 cron/launchd/计划任务）\n\ngit maintenance run --task=gc\n# 立即执行一次 gc 维护\n\ngit maintenance run --task=commit-graph\n# 生成提交图，加速 log 与历史遍历\n\ngit maintenance stop\n# 停止定时维护',
+      pitfalls: '1. 定时任务由操作系统调度，换用户或卸载 Git 后需重新 register。\n2. 维护会占用磁盘和 IO，磁盘紧张时评估任务范围。\n3. 与手动 git gc 可能重复，不必同时高频执行。',
+      tags: ['maintenance', '维护', 'gc', 'commit-graph', '定时']
+    },
+    {
+      cmd: 'git range-diff',
+      title: '对比两组提交序列',
+      cat: '查看',
+      desc: '比较两个提交范围（如变基前后）的差异，按提交配对显示，适合评审 force push 后到底改了什么。',
+      usage: 'git range-diff <旧范围> <新范围>',
+      example: 'git range-diff main..feature-old main..feature-new\n# 对比两版分支的提交差异\n\ngit range-diff origin/main..origin/feature @{u}..HEAD\n# 对比远程版本与本地变基后的版本\n\ngit range-diff v1.0..v1.1 v1.0..v1.2\n# 对比两个发布区间',
+      pitfalls: '1. 两侧范围应包含可配对的提交，否则会显示为仅新增/删除。\n2. 输出中 = 表示相同，! 表示有改动，- / + 表示缺失或新增。\n3. 只做展示，不修改任何提交。',
+      tags: ['range-diff', '对比', '序列', '变基', '评审']
+    },
+    {
+      cmd: 'git reflog expire',
+      title: '清理引用日志',
+      cat: '排查',
+      desc: '手动让 reflog 条目过期，配合 --expire=now --all 可立即清空。常用于彻底清理历史或释放空间，但会降低误操作后的找回能力。',
+      usage: 'git reflog expire --expire=<时间> --all',
+      example: 'git reflog expire --expire=90.days --all\n# 清理 90 天前的 reflog 条目\n\ngit reflog expire --expire=now --all\n# 立即清空所有 reflog（谨慎，之后难找回）\n\ngit gc --prune=now\n# 配合 gc 真正删除不可达对象',
+      pitfalls: '1. 清空 reflog 后，reset/rebase 误操作几乎无法找回。\n2. 仅 expire 不会立刻删除对象，还需 gc --prune。\n3. 共享仓库或需要审计时不要随意清理 reflog。',
+      tags: ['reflog', 'expire', '清理', '过期', '找回']
+    },
+    {
+      cmd: 'git commit --fixup',
+      title: '创建修正提交（配合 autosquash）',
+      cat: '工作流',
+      desc: '生成以 fixup! 或 squash! 开头的提交，指向目标提交。之后用 rebase --autosquash 自动合并，保持历史整洁。',
+      usage: 'git commit --fixup=<目标提交> | --fixup=amend:<目标提交>',
+      example: 'git add src/login.js\ngit commit --fixup=abc1234\n# 生成 fixup! 提交，指向 abc1234\n\ngit rebase -i --autosquash abc1234^\n# 自动把 fixup 排到目标提交后并合并\n\ngit log --oneline -5\n# 确认历史已整理',
+      pitfalls: '1. fixup 提交本身仍是普通提交，必须 rebase 才会合并。\n2. 只适合尚未推送的本地提交；改写已推送历史需谨慎。\n3. --fixup=amend: 会同时用新提交信息替换目标提交信息（较新 Git）。',
+      tags: ['commit', 'fixup', 'autosquash', 'rebase', '整理历史']
+    },
+    {
+      cmd: 'git rebase --autosquash',
+      title: '变基时自动合并 fixup/squash 提交',
+      cat: '合并',
+      desc: '在交互式 rebase 中自动把 fixup!/squash! 提交排到目标提交之后并标记合并，省去手工调整 todo 列表。',
+      usage: 'git rebase -i --autosquash <基底>',
+      example: 'git rebase -i --autosquash HEAD~5\n# 自动整理最近的 fixup/squash 提交\n\ngit config --global rebase.autoSquash true\n# 之后 git rebase -i 默认开启 autosquash\n\ngit rebase --continue\n# 解决冲突后继续',
+      pitfalls: '1. 需要 fixup!/squash! 前缀与目标提交说明匹配，否则不会自动排列。\n2. 仍会改写提交历史，已推送分支谨慎使用。\n3. 冲突时逐个解决并 continue，放弃用 --abort。',
+      tags: ['rebase', 'autosquash', 'fixup', 'squash', '交互式']
+    },
+    {
+      cmd: 'git log --follow',
+      title: '跟踪文件重命名历史',
+      cat: '查看',
+      desc: '让 git log 跨重命名继续追踪单个文件的历史。普通 git log -- <file> 在文件改名后会截断。',
+      usage: 'git log --follow [选项] -- <文件>',
+      example: 'git log --follow -- src/new-name.js\n# 追踪改名前的提交历史\n\ngit log --follow --oneline --stat -- src/app.js\n# 简洁查看每次改动统计\n\ngit log --follow -p -- src/app.js\n# 查看跨重命名的完整补丁',
+      pitfalls: '1. --follow 只支持单个文件路径，不能用于目录或多个文件。\n2. 重命名识别依赖相似度，大幅改写后可能断链。\n3. 与 --all/--graph 等组合时行为有限，按需简化参数。',
+      tags: ['log', 'follow', '重命名', '历史', '追踪']
+    },
+    {
+      cmd: 'git cat-file',
+      title: '查看 Git 对象内容',
+      cat: '排查',
+      desc: '直接读取对象数据库中的 blob/tree/commit/tag，排查仓库内部结构、验证哈希或提取某个版本的文件内容时使用。',
+      usage: 'git cat-file (-t|-s|-p) <对象>',
+      example: 'git cat-file -t HEAD\n# 查看对象类型（commit）\n\ngit cat-file -p HEAD\n# 美化输出提交对象内容（树、父提交、作者）\n\ngit cat-file -p HEAD:src/app.js\n# 直接输出某提交中的文件内容\n\ngit cat-file -s HEAD\n# 查看对象字节大小',
+      pitfalls: '1. 对象参数可用哈希、HEAD、分支、tag 或 <提交>:<路径> 形式。\n2. -p 对 blob 直接输出原始内容，二进制文件会乱码。\n3. 只读操作，不会修改仓库。',
+      tags: ['cat-file', '对象', 'blob', 'tree', 'commit', '排查']
     }
   ];
 

@@ -51,19 +51,24 @@
     var state = map && map.get(el);
     if (state) return state;
     var rootEl = isRoot(el);
+    // flex/grid 容器里的 float 无效，sticky + 负 margin 会把后续内容顶上去，
+    // 因此这类容器改用 absolute + 跟随滚动的 transform。
+    var flexHost = !rootEl && /(flex|grid)/.test(root.getComputedStyle(el).display);
     if (!rootEl && root.getComputedStyle(el).position === 'static') el.style.position = 'relative';
 
     var hud = document.createElement('div');
     hud.className = 'scrollhud' + (rootEl ? ' is-root' : '');
     hud.setAttribute('aria-hidden', 'true');
     if (!rootEl) {
-      hud.style.position = 'sticky';
+      hud.style.position = flexHost ? 'absolute' : 'sticky';
       hud.style.top = '0';
-      hud.style.right = 'auto';
+      hud.style.right = flexHost ? '4px' : 'auto';
       hud.style.bottom = 'auto';
       hud.style.left = 'auto';
-      hud.style.float = 'right';
-      hud.style.marginLeft = '0';
+      hud.style.float = flexHost ? 'none' : 'right';
+      // flex 容器里 float 无效，absolute 模式直接靠 right 定位；
+      // 普通块容器沿用 auto 左外边距把 HUD 推到右侧。
+      hud.style.marginLeft = flexHost ? '0' : 'auto';
       hud.style.marginRight = '0';
       hud.style.marginTop = '0';
       hud.style.width = '36px';
@@ -114,7 +119,7 @@
       else el.appendChild(hud);
     }
 
-    state = { el: el, root: rootEl, hud: hud, track: track, cursor: cursor, up: up, down: down, hideTimer: 0 };
+    state = { el: el, root: rootEl, flexHost: flexHost, hud: hud, track: track, cursor: cursor, up: up, down: down, hideTimer: 0 };
     if (map) map.set(el, state);
 
     var scrollTarget = rootEl ? window : el;
@@ -186,6 +191,7 @@
     if (max <= 0) return;
     var pct = st / max;
     if (pct < 0) pct = 0; else if (pct > 1) pct = 1;
+    if (state.flexHost) state.hud.style.transform = 'translate3d(0,' + Math.round(st) + 'px,0)';
     state.cursor.style.transform = 'translate3d(0,' + Math.round(pct * state.trackH) + 'px,0)';
     state.up.classList.toggle('is-disabled', st <= 2);
     state.down.classList.toggle('is-disabled', st >= max - 2);
@@ -208,7 +214,7 @@
       state.hud.style.height = ch + 'px';
     } else {
       state.hud.style.height = ch + 'px';
-      state.hud.style.marginBottom = '-' + ch + 'px';
+      state.hud.style.marginBottom = state.flexHost ? '0' : '-' + ch + 'px';
       state.hud.style.transform = '';
     }
     state.trackH = Math.max(40, state.track.clientHeight - 40);

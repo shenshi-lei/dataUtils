@@ -957,7 +957,7 @@
       cat: '系统',
       desc: 'tmux 可在一个终端里创建多个会话/窗口/窗格，断线后会话可保留（配合重新 attach）。默认前缀键常为 Ctrl+b（以下用 C-b 表示）。会话与窗口/窗格概念不同：会话可包含多个窗口，窗口可分多个窗格。',
       usage: 'tmux [命令]',
-      example: '# 会话\n# tmux            新建会话\n# tmux new -s dev 新建命名会话\n# tmux ls         列出会话\n# tmux attach -t dev  连接会话\n# tmux kill-session -t dev  删除会话\n\n# 在 tmux 内常用（先按 C-b，再按下键）：\n# c        新建窗口\n# n/p      下/上一个窗口\n# "        水平分割窗格\n# %        垂直分割窗格\n# 方向键   切换窗格\n# d        脱离（detach）会话\n# ,        重命名当前窗口',
+      example: 'tmux new -s dev\n# 新建命名会话\ntmux ls\n# 列出所有会话\ntmux attach -t dev\n# 重新连接会话（断线后可恢复）\ntmux kill-session -t dev\n# 删除会话\n\n# 会话内常用快捷键（先按 C-b）\n# c 新建窗口  % 垂直分屏  \" 水平分屏  d 脱离  , 重命名窗口',
       tags: ['终端复用', 'tmux', '会话', '远程']
     },
     {
@@ -966,7 +966,7 @@
       cat: '系统',
       desc: 'screen 与 tmux 类似，用于会话保持与多窗口。默认前缀键常为 Ctrl+a（以下用 C-a 表示）。适合旧环境或习惯 screen 的场景；新项目更常见 tmux，但两者都很常用。',
       usage: 'screen [选项]',
-      example: '# 常用命令（shell 中）\n# screen          新建会话\n# screen -S name  新建命名会话\n# screen -ls      列出会话\n# screen -r name  恢复会话\n\n# 在 screen 内常用（先按 C-a，再按键）：\n# c        新建窗口\n# n/p      下/上一个窗口\n# d        脱离会话\n# k        关闭当前窗口（有确认）\n# ?        查看帮助',
+      example: 'screen -S work\n# 新建命名会话\nscreen -ls\n# 列出会话\nscreen -r work\n# 恢复会话\n\n# 会话内常用快捷键（先按 C-a）\n# c 新建窗口  n/p 切换  d 脱离  k 关闭窗口  ? 帮助',
       tags: ['终端复用', 'screen', '会话', '远程']
     },
     {
@@ -978,6 +978,132 @@
       example: 'getent passwd alice\n# 查询用户 alice 的记录\n\ngetent group sudo\n# 查询组信息\n\ngetent hosts example.com\n# 解析主机名（类似 gethostbyname）\n\ngetent services 80\n# 按端口查服务名',
       tags: ['用户', '组', 'DNS', '查询', 'nss']
     },
+    {
+      cmd: 'awk NR',
+      title: '按行号处理文本（awk NR）',
+      cat: '查看',
+      desc: 'NR 是已读取的记录（行）总数，FNR 是当前文件内的行号（多文件时两者才有区别）。NR==N 精确取第 N 行，NR>=a&&NR<=b 取区间，NR%2 取奇偶行，END{print NR} 统计总行数。地址可写成 /正则/ 或条件表达式，配合 $0 与 -F 可先按行定位再取列。',
+      usage: "awk '行号条件 {动作}' 文件",
+      example: "awk 'NR==3' access.log\n# 只看第 3 行\n\nawk 'NR>=100 && NR<=110' access.log\n# 查看第 100-110 行\n\nawk 'NR % 2 == 1' file.txt\n# 只输出奇数行\n\nawk 'END{print NR}' file.txt\n# 统计总行数（等价 wc -l）",
+      tags: ['awk', 'NR', '行号', '区间', '统计']
+    },
+    {
+      cmd: 'awk sum',
+      title: '按列求和与分组统计（awk）',
+      cat: '查看',
+      desc: '用 sum+=$N 对指定列累加，END 块统一输出；还能计数、求平均、按某列分组汇总。默认按空白分列，-F 指定分隔符。注意空值与非数字会被当作 0，求和前最好先清洗数据；大文件比逐列管道更高效。',
+      usage: "awk '{sum+=$N} END{print sum}' 文件",
+      example: "awk '{sum+=$3} END{print sum}' data.txt\n# 第 3 列求和\n\nawk -F: '{sum+=$3} END{print sum}' /etc/passwd\n# 指定冒号分隔后求和\n\nawk '$2==\"GET\"{c++} END{print c}' access.log\n# 按条件计数\n\nawk '{s+=$2; n++} END{print s/n}' nums.txt\n# 求平均值",
+      tags: ['awk', '求和', '统计', '平均', '分组']
+    },
+    {
+      cmd: 'chattr / lsattr',
+      title: '查看与设置文件特殊属性',
+      cat: '权限',
+      desc: 'chattr 修改 ext4/xfs 等文件系统的扩展属性，lsattr 查看。+i 不可变（root 也不能删改或追加），+a 只允许追加（适合日志），+A 不更新访问时间。属性对目录同样生效且可被部分继承。排查“文件删不掉/改不了”时先用 lsattr，改配置前要记得先去掉 +i，否则日志轮转、安装升级都会失败。',
+      usage: 'chattr [+-=属性] 文件 | lsattr [选项] 文件',
+      example: 'lsattr /etc/passwd\n# 查看文件当前属性\n\nsudo chattr +i important.conf\n# 设为不可变，防止误删误改\n\nsudo chattr -i important.conf\n# 修改前必须先解除不可变\n\nsudo chattr +a app.log\n# 只允许追加，适合日志文件\n\nlsattr -d /var/log\n# 查看目录本身的属性',
+      tags: ['属性', '不可变', 'immutable', 'chattr', 'lsattr', '防删']
+    },
+    {
+      cmd: 'at',
+      title: '一次性定时任务',
+      cat: '系统',
+      desc: 'at 在指定时刻执行一次命令，与 cron 的周期任务互补。时间写法灵活：now、now + 5 minutes、17:00、midnight、tomorrow。需要 atd 服务运行；atq 查看队列、atrm 删除。输出默认以邮件发给用户，脚本里常加 -M 不发送。执行权限由 /etc/at.allow、/etc/at.deny 控制。',
+      usage: 'at [选项] 时间',
+      example: "echo 'systemctl restart nginx' | at now + 5 minutes\n# 5 分钟后重启 nginx\n\nat 23:30\n# 交互输入命令，Ctrl+D 结束\n\natq\n# 查看待执行任务\n\natrm 3\n# 删除编号为 3 的任务\n\nat -f backup.sh now\n# 立即执行脚本文件",
+      tags: ['定时', '一次性', 'at', 'atq', '计划任务']
+    },
+    {
+      cmd: 'dd',
+      title: '按块复制（镜像/写盘）',
+      cat: '磁盘',
+      desc: 'dd 按指定块大小和数量复制数据，可读设备、做镜像、写 U 盘、测磁盘速度。if= 输入、of= 输出、bs= 块大小、count= 块数、status=progress 显示进度。写设备（of=/dev/sdX）会直接覆盖整盘内容，务必先用 lsblk 核对设备名；conv=fsync 确保落盘。不要用 dd 去“修”分区表。',
+      usage: 'dd if=输入 of=输出 [bs=大小] [count=数量] [status=progress]',
+      example: 'dd if=/dev/zero of=test.img bs=1M count=100 status=progress\n# 生成 100MB 测试文件\n\ndd if=/dev/sda of=/backup/sda.img bs=4M status=progress\n# 备份整块磁盘（先确认设备名）\n\ndd if=image.iso of=/dev/sdb bs=4M status=progress conv=fsync\n# 写镜像到 U 盘（of 必须是整盘设备）\n\ndd if=/dev/zero of=/dev/sdX bs=1M count=100\n# 擦除磁盘开头 100MB（极度危险）',
+      tags: ['镜像', '写盘', '备份', 'dd', '块设备']
+    },
+    {
+      cmd: 'mkfs',
+      title: '格式化文件系统',
+      cat: '磁盘',
+      desc: 'mkfs 是前端，实际调用 mkfs.ext4、mkfs.xfs 等。格式化会清空分区数据，只能对未挂载或确认无用的分区执行。ext4 常用 -L 卷标、-m 保留百分比；xfs 用 mkfs.xfs -f 强制覆盖。格式化前用 lsblk/blkid 确认设备，避免写错盘；完成后用 lsblk -f 核对类型与 UUID。',
+      usage: 'mkfs [-t 类型] [选项] 设备',
+      example: 'sudo mkfs.ext4 /dev/sdb1\n# 格式化为 ext4\n\nsudo mkfs.ext4 -L data /dev/sdb1\n# 指定卷标\n\nsudo mkfs.xfs -f /dev/sdb1\n# 强制格式化为 xfs\n\nsudo mkfs -t vfat /dev/sdb1\n# FAT32（U 盘常用）\n\nlsblk -f\n# 格式化后确认文件系统类型与 UUID',
+      tags: ['格式化', '文件系统', 'ext4', 'xfs', 'mkfs']
+    },
+    {
+      cmd: 'fdisk',
+      title: '磁盘分区表管理',
+      cat: '磁盘',
+      desc: 'fdisk 查看和编辑 MBR/GPT 分区表。fdisk -l 只列出磁盘与分区（最常用、安全）；不带 -l 进入交互模式：n 新建、d 删除、p 打印、w 写入、q 退出。交互操作会立即改动分区表，误操作可能丢数据；超过 2TB 的盘建议用 GPT（parted/gdisk）。改完用 partprobe 让内核重读。',
+      usage: 'fdisk [-l] [设备]',
+      example: 'sudo fdisk -l\n# 列出所有磁盘、分区、起止扇区与类型\n\nsudo fdisk -l /dev/sdb\n# 只看某块磁盘\n\nsudo fdisk /dev/sdb\n# 交互分区：n 新建 / d 删除 / p 查看 / w 写入 / q 退出\n\nsudo partprobe /dev/sdb\n# 让内核重新读取分区表（无需重启）',
+      tags: ['分区', '磁盘', 'MBR', 'GPT', 'fdisk']
+    },
+    {
+      cmd: 'parted',
+      title: '分区工具（支持 GPT）',
+      cat: '磁盘',
+      desc: 'parted 既能交互也能脚本化分区，原生支持 GPT 与大容量磁盘。print 查看、mklabel 建分区表（会清空原表！）、mkpart 建分区、rm 删除。默认单位是 MB，也可用百分比或具体大小；脚本化时加 -s 静默执行。mklabel 不可逆，操作前务必确认设备与备份。',
+      usage: 'parted [选项] 设备 [命令]',
+      example: 'sudo parted /dev/sdb print\n# 查看分区表与分区\n\nsudo parted /dev/sdb mklabel gpt\n# 新建 GPT 分区表（会清空原表）\n\nsudo parted -s /dev/sdb mkpart primary ext4 1MiB 100%\n# 用一个分区占满整盘\n\nsudo parted /dev/sdb rm 1\n# 删除第 1 个分区',
+      tags: ['分区', 'GPT', 'parted', '大容量']
+    },
+    {
+      cmd: 'base64',
+      title: 'Base64 编码与解码',
+      cat: '文本',
+      desc: 'base64 把二进制转成 ASCII 文本，常用于邮件、JWT、嵌入配置或绕开纯文本传输限制。默认按 76 列换行，-w 0 关闭换行（放进变量或请求体时常用）。解码用 -d，遇非法字符会报错；URL 安全变体把 +/ 换成 -_，需要额外转换。注意 Base64 只是编码不是加密，任何人都能还原。',
+      usage: 'base64 [选项] [文件]',
+      example: 'base64 file.bin > file.b64\n# 编码文件\n\nbase64 -w 0 config.json\n# 单行输出，便于放入变量或请求体\n\nbase64 -d file.b64 > file.bin\n# 解码还原\n\necho -n "user:pass" | base64\n# 生成 HTTP Basic 认证串\n\necho "aGVsbG8=" | base64 -d\n# 解码字符串',
+      tags: ['Base64', '编码', '解码', 'JWT', 'base64']
+    },
+    {
+      cmd: 'colordiff',
+      title: '彩色 diff 输出',
+      cat: '查看',
+      desc: 'colordiff 包装 diff（或 git diff），用颜色高亮增删行，比纯文本 diff 易读。需先安装（如 apt install colordiff）。可配置成 diff 的别名，也能直接接收 diff 的管道输出。它只改变显示颜色，不改变 diff 的退出码与语义，适合放进脚本外的日常排查。',
+      usage: 'colordiff [diff 选项] 文件1 文件2',
+      example: 'colordiff a.txt b.txt\n# 彩色对比两个文件\n\ndiff -u old.conf new.conf | colordiff\n# 给统一格式 diff 上色\n\nalias diff=colordiff\n# 让 diff 默认彩色（写入 ~/.bashrc）\n\ncolordiff -y a.txt b.txt\n# 并排显示（依赖 diff -y）',
+      tags: ['diff', '彩色', '对比', 'colordiff']
+    },
+    {
+      cmd: 'fold',
+      title: '按宽度折行',
+      cat: '文本',
+      desc: 'fold 按显示宽度把长行折成多行，默认 80 列，-w 指定宽度。-s 在空格处断行（避免切断单词），适合排版长 URL、日志和纯文本。注意它按字符宽度而非终端实际渲染宽度计算，中文等宽字符可能对不齐。',
+      usage: 'fold [选项] [文件]',
+      example: 'fold -w 40 long.txt\n# 每 40 列折行\n\nfold -s -w 60 article.txt\n# 在空格处折行，避免切断单词\n\ncat long.log | fold -w 120\n# 让超长日志行便于阅读\n\nfold -w 10 <<< "abcdefghijklmnop"\n# 快速验证折行效果',
+      tags: ['折行', '宽度', '文本', 'fold']
+    },
+    {
+      cmd: 'swapon',
+      title: '启用与管理交换空间',
+      cat: '磁盘',
+      desc: 'swapon 启用交换分区或交换文件，swapoff 关闭；swapon --show 或 free -h 查看当前 swap。-a 启用 /etc/fstab 中所有 swap 条目。临时启用的交换文件重启后失效，需写入 fstab 或 systemd 单元。关闭 swap 前先确认内存充足，否则可能触发 OOM。',
+      usage: 'swapon [选项] [设备|文件]',
+      example: 'swapon --show\n# 查看当前启用的 swap\n\nsudo swapon /swapfile\n# 启用交换文件（需先 mkswap 初始化）\n\nsudo swapon -a\n# 启用 fstab 中所有 swap 条目\n\nsudo swapoff /swapfile\n# 关闭指定 swap\n\nfree -h\n# 确认 swap 总量与使用情况',
+      tags: ['swap', '交换分区', '内存', 'swapon']
+    },
+    {
+      cmd: 'resolvectl',
+      title: 'systemd-resolved DNS 管理',
+      cat: '网络',
+      desc: 'resolvectl（旧名 systemd-resolve）查看和配置 systemd-resolved 的 DNS 状态。status 看全局与各网卡 DNS，query 直接查询域名（类似 dig），dns 设置某网卡 DNS，flush-caches 清缓存。它管理的是 resolved 的配置，与 /etc/resolv.conf 的指向（常为 127.0.0.53）相关；修改网卡 DNS 通常是临时的，重启或重新获取 DHCP 后会被覆盖。',
+      usage: 'resolvectl {status|query|dns|flush-caches} [参数]',
+      example: 'resolvectl status\n# 查看各网卡 DNS 与解析状态\n\nresolvectl query example.com\n# 查询域名解析结果\n\nsudo resolvectl dns eth0 8.8.8.8 1.1.1.1\n# 临时设置指定网卡的 DNS\n\nsudo resolvectl flush-caches\n# 清空 DNS 缓存\n\nresolvectl statistics\n# 查看缓存命中率',
+      tags: ['DNS', 'resolved', '解析', '缓存', 'resolvectl']
+    },
+    {
+      cmd: 'nmcli',
+      title: 'NetworkManager 命令行管理',
+      cat: '网络',
+      desc: 'nmcli 管理 NetworkManager 的连接与设备。device status 看网卡状态，connection show 看连接配置，connection up/down 启停连接。改 IP 一般用 connection modify 调整 ipv4.method/addresses/gateway 后再 up 生效；Wi-Fi 用 device wifi list 与 device wifi connect。常见于 RHEL/CentOS/Fedora 及桌面版 Ubuntu。',
+      usage: 'nmcli {device|connection|general} {子命令} [参数]',
+      example: 'nmcli device status\n# 查看网卡与连接状态\n\nnmcli connection show\n# 列出所有连接配置\n\nsudo nmcli connection modify "Wired connection 1" ipv4.addresses 192.168.1.10/24 ipv4.gateway 192.168.1.1 ipv4.method manual\n# 改为静态 IP\n\nsudo nmcli connection up "Wired connection 1"\n# 重新应用配置\n\nnmcli device wifi list\n# 扫描 Wi-Fi\n\nnmcli device wifi connect "SSID" password "密码"\n# 连接 Wi-Fi',
+      tags: ['NetworkManager', '网卡', 'IP', 'WiFi', 'nmcli']
+    }
   ];
 
   /* ============ 扩展命令（linux-ext.js）============

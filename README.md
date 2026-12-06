@@ -23,6 +23,30 @@
 | Linux 命令 | `#/linux` | 常用 Linux Shell 命令速查：**关键词搜索**、按分类筛选，查看命令含义、用法与示例；**每条命令都带「常用选项」清单（逐项说明作用）与多组实用示例**（共 140+ 条命令，含防火墙 `iptables`/`nft`/`ufw`/`firewalld`、抓包 `tcpdump`/`nmap`、包管理 `apt`/`dnf`/`pacman`、性能诊断 `vmstat`/`iostat`/`strace`、Shell 语法、容器与备份加密等） |
 | Windows 命令 | `#/windows` | 常用 Windows（CMD / PowerShell）命令速查：**关键词搜索**、按分类筛选，查看命令含义、用法与示例（含 `more`、`pushd/popd`、`sort`/`clip`、`icacls`、`route`/`Test-NetConnection`/`Resolve-DnsName`/`Get-Date` 等补充） |
 | Docker 命令 | `#/docker` | 常用 Docker / Docker Compose 命令速查：关键词搜索、分类筛选、命令含义与示例 |
+| Shell 脚本 | `#/shell` | Bash / Zsh 脚本语法与常用 Shell 命令速查：变量、参数展开、条件、循环、函数、数组、字符串处理、重定向与管道、进程与作业、脚本健壮性、调试等 |
+| npm 命令 | `#/npm` | 常用 npm / npx 命令速查：项目初始化、依赖安装与维护、脚本运行、信息查询、发布、配置、缓存、审计与安全、工作区 |
+| Maven 命令 | `#/maven` | 常用 Maven 命令速查：生命周期、依赖分析、多模块、版本发布、配置调试与常见问题 |
+| Python / pip | `#/python` | 常用 Python 与 pip 命令速查：虚拟环境、包管理、运行调试、测试、标准库与语法片段 |
+| curl 命令 | `#/curl` | 常用 curl 命令速查：请求方法与请求头、认证、文件上传下载、重定向与代理、HTTPS 调试与常用片段 |
+| Kubernetes / kubectl | `#/kubectl` | 常用 kubectl 命令速查：上下文、资源查看、创建修改、日志排查、扩缩容与滚动、配置密钥、网络存储与权限 |
+| Gradle 命令 | `#/gradle` | 常用 Gradle 命令速查：构建、任务、依赖管理、多项目、测试、发布、Wrapper、配置调试与性能优化 |
+| Terraform 命令 | `#/terraform` | 常用 Terraform 命令速查：初始化、计划与应用、状态管理、资源操作、变量输出、工作区、导入迁移、模块与调试 |
+| Helm 命令 | `#/helm` | 常用 Helm 命令速查：仓库、安装升级、回滚卸载、查看调试、打包发布、模板渲染、依赖管理与配置 |
+| Redis CLI | `#/redis` | 常用 Redis 命令速查：连接、字符串、哈希、列表、集合、有序集合、键管理、过期、发布订阅、事务脚本与运维 |
+| MySQL / PostgreSQL | `#/database` | MySQL 与 PostgreSQL 命令行速查：连接、库表、查询、索引、权限、备份恢复、性能诊断与常用片段 |
+| Vim 快捷键 | `#/vim` | Vim 模式切换、移动、编辑、复制粘贴、撤销重做、搜索替换、分屏、标签页、宏与常用配置 |
+| tmux 命令 | `#/tmux` | tmux 会话、窗口、面板、复制模式、配置与脚本化布局速查 |
+| SSH / SCP / rsync | `#/ssh` | SSH 连接、密钥管理、端口转发、配置文件、SCP、rsync、免密与调试速查 |
+| Makefile | `#/make` | make 用法与 Makefile 语法：变量、规则、自动变量、函数、条件循环、模式规则与常用片段 |
+| Nginx 命令 | `#/nginx` | Nginx 启停重载、配置检查、日志、反向代理、负载均衡、静态资源、缓存压缩、HTTPS、限流与安全 |
+| systemd / journalctl | `#/systemd` | systemd 服务管理、单元文件、定时器、journalctl 日志查询、开机目标、资源限制与调试排查 |
+| 云 CLI | `#/cloud` | AWS / GCP / Azure 常用 CLI：认证、S3/GCS/Blob 存储、EC2/GCE/VM 计算、IAM/权限与通用片段 |
+| HTTP 状态 / MIME | `#/http-ref` | HTTP 状态码（1xx–5xx）、请求方法、常用请求响应头与 MIME 类型参考 |
+| Ansible 命令 | `#/ansible` | Ansible ad-hoc、Playbook 结构、变量与事实、模块、角色与集合、条件循环、模板、Vault 加密与排错 |
+| Kafka 命令 | `#/kafka` | Kafka 启停脚本、Topic 管理、生产消费、消费组与偏移重置、分区副本与 ISR、KRaft 与排错 |
+| Elasticsearch | `#/elasticsearch` | ES 集群健康、索引与映射、文档 CRUD、查询 DSL、聚合、别名模板、快照恢复、安全与排错 |
+| MongoDB 命令 | `#/mongodb` | MongoDB 连接、CRUD、更新操作符、聚合管道、索引与 explain、事务、复制集分片、备份与权限 |
+| GitHub Actions | `#/github-actions` | 工作流语法、触发事件、作业步骤、矩阵构建、缓存产物、密钥环境、权限安全、复用工作流与常用 CI 片段 |
 | URL 解析器 | `#/url` | 拆解 URL 组成部分、Query 参数编辑与重组、编码结果查看；纯本地解析，不发起网络请求 |
 | 文本对比 | `#/diff` | 按行对比两段文本，删除行/新增行与行内变化直接标在两侧输入框中；每处变动旁有箭头，可逐处应用到另一侧并撤回/重做，支持忽略行尾空白与空行变化 |
 | 单位换算 | `#/convert` | 长度、质量、温度、面积、体积、速度、时间、数据存储（SI/IEC）、数据速率换算 |
@@ -42,6 +66,8 @@
 | 占位文本 | `#/lorem` | 生成 Lorem Ipsum 或中文占位段落 |
 
 左侧导航切换，URL 会同步为 `#/工具 id`，可直接收藏或分享；刷新后停留在上次使用的工具，浏览器前进/后退可切换。
+
+命令速查页（Git / Linux / Windows / Docker 及新增的各命令页）的分类栏按当前窗口宽度自适应：一行放不下的分类自动收进「更多」下拉，分类栏始终只占一行，不会挤占或遮挡下面的命令列表；选中下拉里的分类后，「更多」会直接显示该分类名。
 
 **每个页签都支持搜索与高亮**：工具页内的「查找」按钮或 `Ctrl/⌘ + F` 会在当前页签打开查找条（`Ctrl/⌘ + H` 直接聚焦替换框），`Enter` / `Shift + Enter` 在命中之间跳转，`Esc` 关闭。**文本域里的命中会真的被涂上颜色**（深浅两色区分「全部命中」与「当前命中」），而不是只靠选区。JSON 页签使用它自己的双侧查找。
 

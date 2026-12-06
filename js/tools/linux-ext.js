@@ -1462,6 +1462,77 @@
     '# Pod 资源占用'
   ].join('\n');
 
+  add({
+    cmd: 'podman',
+    title: '无守护进程容器（Podman / nerdctl）',
+    cat: '容器',
+    desc: 'Podman 命令与 docker 基本兼容，但不需要 dockerd 守护进程，支持 rootless 运行；nerdctl 是 containerd 生态的 docker 兼容 CLI。迁移时注意网络与存储后端差异，compose 可用 podman-compose。',
+    usage: 'podman {run|ps|images|build|pull|push} ...',
+    tags: ['podman', 'nerdctl', 'rootless', '容器', 'containerd']
+  });
+
+  opts['podman'] = [
+    'podman run -d --name app -p 8080:80 image: 与 docker run 基本一致',
+    'podman ps / podman ps -a: 运行中 / 全部容器',
+    'podman images / podman rmi: 查看 / 删除镜像',
+    'podman build -t name:tag .: 构建镜像',
+    'podman pull / push: 拉取 / 推送镜像',
+    'podman logs -f 容器: 跟踪日志',
+    'podman exec -it 容器 sh: 进入容器',
+    'podman generate systemd --new 容器: 生成 systemd 单元，实现开机自启',
+    'podman-compose up -d: 用 compose 文件编排（或 podman compose）',
+    'nerdctl: containerd 下的 docker 兼容命令，常用于 Kubernetes 节点排障'
+  ].join('\n');
+
+  ex['podman'] = [
+    'podman run -d --name web -p 8080:80 nginx:alpine',
+    '# rootless 方式后台运行并映射端口',
+    'podman ps -a',
+    '# 查看所有容器',
+    'podman generate systemd --new --name web > ~/.config/systemd/user/web.service',
+    '# 生成用户级 systemd 单元',
+    'systemctl --user enable --now web.service',
+    '# 普通用户下开机自启',
+    'podman-compose -f docker-compose.yml up -d',
+    '# 用 compose 编排'
+  ].join('\n');
+
+  add({
+    cmd: 'nsenter',
+    title: '进入容器命名空间排查',
+    cat: '容器',
+    desc: '当容器是 distroless、没有 shell 或缺少工具时，用 nsenter 借宿主机的命令进入容器的网络/挂载/PID 命名空间排查，无需往镜像里装任何东西。通常需要 root 或相应 capability。',
+    usage: 'nsenter -t <pid> [-n|-m|-p|-u|-i] [命令]',
+    tags: ['nsenter', 'namespace', 'distroless', '排障', '容器']
+  });
+
+  opts['nsenter'] = [
+    '-t PID: 目标进程 PID（容器主进程）',
+    '-n: 进入网络命名空间（查 IP、端口、抓包）',
+    '-m: 进入挂载命名空间（看容器文件系统）',
+    '-p: 进入 PID 命名空间（看容器内进程）',
+    '-u / -i: 进入 UTS / IPC 命名空间',
+    '--target / --mount / --net: 长选项写法',
+    'docker inspect -f "{{.State.Pid}}" 容器: 取容器主进程 PID',
+    'crictl inspect 容器ID | grep pid: containerd 环境取 PID',
+    'nsenter 只借用命名空间，不改变宿主当前环境',
+    '排查完直接 exit 退出，不会影响容器运行'
+  ].join('\n');
+
+  ex['nsenter'] = [
+    'PID=$(docker inspect -f "{{.State.Pid}}" web)',
+    'nsenter -t "$PID" -n ip addr',
+    '# 用宿主机的 ip 命令查看容器网络',
+    'nsenter -t "$PID" -n ss -lntp',
+    '# 查看容器监听端口',
+    'nsenter -t "$PID" -m -p -- ls /app',
+    '# 查看容器文件系统与进程',
+    'nsenter -t "$PID" -n tcpdump -i eth0 -nn',
+    '# 在容器网络命名空间内抓包',
+    'nsenter -t "$PID" -m -- cat /etc/os-release',
+    '# distroless 容器也能读配置'
+  ].join('\n');
+
   /* ---------------- 文件传输与备份加密 ---------------- */
 
   add({

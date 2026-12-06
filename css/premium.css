@@ -780,6 +780,38 @@ html[data-theme="dark"] .tab.is-active, html[data-theme="dark"] .seg-btn.is-acti
   outline-offset: 2px !important;
 }
 
+/* 分类栏始终一行：放不下的分类收进「更多」浮层，列表区高度不再跳动 */
+.cmdref-cats { position: relative !important; min-width: 0 !important; }
+.cmdref-cat { flex: none !important; white-space: nowrap !important; }
+.cmdref-cats [hidden] { display: none !important; }
+.cmdref-cat-more {
+  min-width: 96px !important;
+  max-width: 170px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmdref-cat-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 40px));
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent-line) 40%, var(--border));
+  background: color-mix(in srgb, var(--panel-raised) 94%, transparent);
+  box-shadow: var(--shadow-pop), 0 20px 48px -24px rgba(15,23,42,.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.cmdref-cat-menu[hidden] { display: none !important; }
+
 /* Scroll containers keep scroll behavior, no visible traditional bars */
 .t-scroll, .cmdref-body, .output, .editor, .sidebar-scroll, .code-view-body, pre.cmdref-pre, textarea, .np-views,
 .panel-body, .sqlref-list, .dd-body, .diff-view, .np-editor, .cr-list, .regex-textarea, .jsonpath-textarea, pre, .sidebar, .t-col-body {
