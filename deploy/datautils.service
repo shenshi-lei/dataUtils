@@ -1,0 +1,26 @@
+[Unit]
+Description=DataUtils Toolbox
+After=network.target
+
+[Service]
+Type=simple
+User=datautils
+Group=datautils
+WorkingDirectory=/opt/datautils
+Environment=PORT=8080
+Environment=ENABLE_SCRIPTS=false
+# 若只在内网 HTTP 调试，可临时加：Environment=COOKIE_SECURE=false
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/datautils/data
+CapabilityBoundingSet=
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+.git
+.github
+node_modules
+*.log
+.env
+.env.*
+data/users.json
+data/users/
+data/*.tmp
+npm-debug.log*
+.DS_Store

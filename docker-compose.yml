@@ -1,0 +1,27 @@
+# 宿主机 Nginx/Caddy 负责 HTTPS，容器只监听回环映射
+services:
+  datautils:
+    image: ${IMAGE:-ghcr.io/your-account/your-repo:latest}
+    container_name: datautils
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      COOKIE_SECURE: "true"
+      ENABLE_SCRIPTS: "false"
+    volumes:
+      # 命名卷：首次运行会继承镜像里 /app/data 的属主，无需在宿主机 chown
+      - datautils-data:/app/data
+      # 若改用宿主机目录持久化，把上面一行换成下面这行，并在宿主机执行
+      # chown -R 1000:1000 ./data
+      # - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  datautils-data:

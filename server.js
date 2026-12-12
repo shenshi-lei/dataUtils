@@ -5,6 +5,8 @@
  *   2. GET/PUT /api/workspace  读写工作区（请求集合 + 环境变量 + 历史）
  *   3. POST /api/proxy         转发请求，绕开浏览器 CORS（带 SSRF 防护）
  * 用法：npm start   →   http://127.0.0.1:8080/
+ * 公网部署：需先 node scripts/manage-users.js add <用户名> 建账号，
+ * 再由 Nginx/Caddy 终结 TLS 后反向代理到本服务（见 DEPLOY.md）。
  * ========================================================= */
 'use strict';
 
@@ -14,14 +16,20 @@ var fsp = fs.promises;
 var path = require('path');
 var dns = require('dns').promises;
 var net = require('net');
+var crypto = require('crypto');
 
 var pmRuntime = require('./scripts/pm-runtime.js');
 var authLib = require('./scripts/auth.js');
+var userStore = require('./scripts/user-store.js');
 
 var ROOT = __dirname;
 var PORT = Number(process.env.PORT) || 8080;
-var HOST = '127.0.0.1';
-var VERSION = '1';
+var HOST = process.env.HOST || '127.0.0.1';
+var VERSION = '2';
+
+/* 默认关闭脚本：vm 沙箱不是安全边界，多人环境不应让登录用户执行 Node 代码 */
+var ENABLE_SCRIPTS = process.env.ENABLE_SCRIPTS === 'true';
+var COOKIE_SECURE = process.env.COOKIE_SECURE !== 'false';
 
 var DATA_DIR = path.join(ROOT, 'data');
 var WORKSPACE_FILE = path.join(DATA_DIR, 'api-client-workspace.json');
@@ -65,6 +73,78 @@ var EMPTY_WORKSPACE = {
   activeEnv: '',
   history: []
 };
+
+/* ---------------- 会话与限流 ---------------- */
+
+var SESSION_MS = 12 * 60 * 60 * 1000;        /* 12 小时 */
+var LOGIN_WINDOW_MS = 15 * 60 * 1000;
+var LOGIN_MAX_FAILS = 5;
+var PROXY_WINDOW_MS = 60 * 1000;
+var PROXY_MAX = 30;
+
+/* 会话只存内存：进程重启后所有人需重新登录，cookie 本身只是随机 id */
+var sessions = new Map();
+var loginFails = new Map();
+var proxyHits = new Map();
+
+function clientIp(req) {
+  var forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded) return forwarded.split(',')[0].trim();
+  return req.socket.remoteAddress || '';
+}
+
+function createSession(username) {
+  var sid = crypto.randomBytes(32).toString('hex');
+  var csrf = crypto.randomBytes(24).toString('hex');
+  sessions.set(sid, { user: username, csrf: csrf, expires: Date.now() + SESSION_MS });
+  return { sid: sid, csrf: csrf };
+}
+
+function readSession(req) {
+  var cookie = req.headers.cookie || '';
+  var match = /(?:^|;\s*)du_session=([a-f0-9]{64})(?:;|$)/.exec(cookie);
+  if (!match) return null;
+  var sid = match[1];
+  var saved = sessions.get(sid);
+  if (!saved) return null;
+  if (saved.expires < Date.now()) {
+    sessions.delete(sid);
+    return null;
+  }
+  return { sid: sid, user: saved.user, csrf: saved.csrf };
+}
+
+function checkCsrf(req, res, session) {
+  var token = req.headers['x-csrf-token'];
+  if (!token || token !== session.csrf) {
+    sendJson(res, 403, { error: 'CSRF 校验失败，请刷新页面重试' });
+    return false;
+  }
+  return true;
+}
+
+function loginAllowed(key) {
+  var now = Date.now();
+  var rec = loginFails.get(key);
+  return !rec || rec.until <= now || rec.count < LOGIN_MAX_FAILS;
+}
+
+function recordLoginFail(key) {
+  var now = Date.now();
+  var rec = loginFails.get(key);
+  if (!rec || rec.until <= now) rec = { count: 0, until: now + LOGIN_WINDOW_MS };
+  rec.count++;
+  loginFails.set(key, rec);
+}
+
+function proxyRateOk(username) {
+  var now = Date.now();
+  var rec = proxyHits.get(username);
+  if (!rec || rec.until <= now) rec = { count: 0, until: now + PROXY_WINDOW_MS };
+  rec.count++;
+  proxyHits.set(username, rec);
+  return rec.count <= PROXY_MAX;
+}
 
 /* ---------------- 通用响应 ---------------- */
 
@@ -213,33 +293,52 @@ function normalizeWorkspace(value) {
   };
 }
 
-function loadWorkspace() {
-  return fsp.readFile(WORKSPACE_FILE, 'utf8').then(function (text) {
-    try {
-      return normalizeWorkspace(JSON.parse(text));
-    } catch (err) {
-      throw Object.assign(new Error('工作区文件已损坏，无法解析'), { code: 'CORRUPT' });
-    }
-  }).catch(function (err) {
-    if (err.code === 'ENOENT') return EMPTY_WORKSPACE;
-    throw err;
+/* 每个用户一份工作区：目录名用用户名哈希，避免路径穿越与枚举 */
+function userWorkspacePath(username) {
+  var dir = path.join(DATA_DIR, 'users', crypto.createHash('sha256').update(username).digest('hex'));
+  return path.join(dir, 'api-client-workspace.json');
+}
+
+function parseWorkspaceText(text) {
+  try {
+    return normalizeWorkspace(JSON.parse(text));
+  } catch (err) {
+    throw Object.assign(new Error('工作区文件已损坏，无法解析'), { code: 'CORRUPT' });
+  }
+}
+
+function loadWorkspace(file) {
+  return fsp.readFile(file, 'utf8').then(parseWorkspaceText).catch(function (err) {
+    if (err.code !== 'ENOENT') throw err;
+
+    /* 首次登录时迁移旧的单用户工作区文件 */
+    return fsp.readFile(WORKSPACE_FILE, 'utf8').then(function (text) {
+      var workspace = parseWorkspaceText(text);
+      return fsp.mkdir(path.dirname(file), { recursive: true, mode: 0o750 }).then(function () {
+        return fsp.writeFile(file, JSON.stringify(workspace, null, 2), { encoding: 'utf8', mode: 0o600 });
+      }).then(function () { return workspace; });
+    }).catch(function (inner) {
+      if (inner.code === 'ENOENT') return EMPTY_WORKSPACE;
+      throw inner;
+    });
   });
 }
 
-function saveWorkspace(workspace) {
+function saveWorkspace(file, workspace) {
   var text = JSON.stringify(normalizeWorkspace(workspace), null, 2);
   if (Buffer.byteLength(text, 'utf8') > MAX_WORKSPACE_BYTES) {
     return Promise.reject(Object.assign(new Error('工作区超过 8 MB 上限'), { code: 'TOO_LARGE' }));
   }
 
-  var tmp = WORKSPACE_FILE + '.' + process.pid + '.' + Date.now() + '.tmp';
+  var tmp = file + '.' + process.pid + '.' + Date.now() + '.tmp';
+  var dir = path.dirname(file);
 
-  return fsp.mkdir(DATA_DIR, { recursive: true }).then(function () {
-    return fsp.writeFile(tmp, text, 'utf8');
+  return fsp.mkdir(dir, { recursive: true, mode: 0o750 }).then(function () {
+    return fsp.writeFile(tmp, text, { encoding: 'utf8', mode: 0o600 });
   }).then(function () {
     /* 写临时文件再 rename，避免写一半断电导致文件损坏 */
-    return fsp.rename(tmp, WORKSPACE_FILE).catch(function () {
-      return fsp.copyFile(tmp, WORKSPACE_FILE).then(function () {
+    return fsp.rename(tmp, file).catch(function () {
+      return fsp.copyFile(tmp, file).then(function () {
         return fsp.unlink(tmp).catch(function () {});
       });
     });
@@ -248,18 +347,22 @@ function saveWorkspace(workspace) {
   });
 }
 
-function handleWorkspace(req, res) {
+function handleWorkspace(req, res, session) {
+  var file = userWorkspacePath(session.user);
+
   if (req.method === 'GET' || req.method === 'HEAD') {
-    loadWorkspace().then(function (workspace) {
+    loadWorkspace(file).then(function (workspace) {
       sendJson(res, 200, workspace);
     }).catch(function (err) {
-      sendJson(res, err.code === 'CORRUPT' ? 500 : 500, { error: err.message });
+      sendJson(res, 500, { error: err.message });
     });
     return;
   }
 
   if (req.method === 'PUT' || req.method === 'POST') {
-    readJsonBody(req, MAX_WORKSPACE_BYTES).then(saveWorkspace).then(function (info) {
+    readJsonBody(req, MAX_WORKSPACE_BYTES).then(function (workspace) {
+      return saveWorkspace(file, workspace);
+    }).then(function (info) {
       sendJson(res, 200, { ok: true, bytes: info.bytes, updatedAt: info.updatedAt });
     }).catch(function (err) {
       if (err.code === 'BODY_TOO_LARGE') return sendJson(res, 413, { error: '工作区超过 8 MB 上限' });
@@ -359,6 +462,11 @@ function handleProxy(req, res) {
   }
 
   readJsonBody(req, MAX_BODY_BYTES).then(function (payload) {
+    if (!ENABLE_SCRIPTS && ((payload.preRequestScript && String(payload.preRequestScript).trim())
+      || (payload.testsScript && String(payload.testsScript).trim()))) {
+      throw Object.assign(new Error('脚本执行已在服务端关闭（ENABLE_SCRIPTS=false）'), { code: 'SCRIPTS_DISABLED' });
+    }
+
     var started = Date.now();
     var method = String(payload.method || 'GET').toUpperCase();
     var variables = payload.variables || { local: {}, environment: {}, globals: {} };
@@ -525,7 +633,8 @@ function handleProxy(req, res) {
     if (err.code === 'BODY_TOO_LARGE') return sendJson(res, 413, { error: '请求体超过 32 MB 上限' });
     if (err.code === 'BAD_JSON') return sendJson(res, 400, { error: err.message });
     if (err.code === 'BAD_URL' || err.code === 'BAD_PROTOCOL') return sendJson(res, 400, { error: err.message });
-    if (err.code === 'BLOCKED_HOST') return sendJson(res, 403, { error: err.message });
+    if (err.code === 'BLOCKED_HOST' || err.code === 'SCRIPTS_DISABLED') return sendJson(res, 403, { error: err.message });
+    if (err.code === 'RATE_LIMITED') return sendJson(res, 429, { error: err.message });
     if (err.code === 'DNS_FAIL') return sendJson(res, 502, { error: err.message });
     if (err.code === 'TIMEOUT') return sendJson(res, 504, { error: err.message });
     if (err.code === 'TOO_LARGE') return sendJson(res, 502, { error: err.message });
@@ -603,6 +712,58 @@ function handleAuth(req, res) {
   });
 }
 
+/* ---------------- 登录 / 会话 ---------------- */
+
+function handleLogin(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    sendJson(res, 405, { error: '方法不允许' });
+    return;
+  }
+
+  readJsonBody(req, 64 * 1024).then(function (payload) {
+    var username = String(payload.username || '').trim();
+    var password = String(payload.password || '');
+    var key = clientIp(req) + '|' + username;
+
+    if (!loginAllowed(key)) {
+      return sendJson(res, 429, { error: '尝试次数过多，请 15 分钟后再试' });
+    }
+
+    var user = userStore.findUser(username);
+    var ok = !!(user && userStore.verifyPassword(password, user.salt, user.hash));
+    /* 用户不存在时也做一次同等开销的计算，避免时序枚举 */
+    if (!user) crypto.scryptSync(password, crypto.randomBytes(16), 64);
+
+    if (!ok) {
+      recordLoginFail(key);
+      return sendJson(res, 401, { error: '用户名或密码错误' });
+    }
+
+    loginFails.delete(key);
+    var session = createSession(username);
+    var cookie = 'du_session=' + session.sid
+      + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + Math.floor(SESSION_MS / 1000)
+      + (COOKIE_SECURE ? '; Secure' : '');
+    res.setHeader('Set-Cookie', cookie);
+    sendJson(res, 200, { ok: true, username: username });
+  }).catch(function (err) {
+    if (err.code === 'BODY_TOO_LARGE') return sendJson(res, 413, { error: '请求体过大' });
+    if (err.code === 'BAD_JSON') return sendJson(res, 400, { error: err.message });
+    sendJson(res, 500, { error: err && err.message ? err.message : '登录失败' });
+  });
+}
+
+function handleMe(req, res, session) {
+  sendJson(res, 200, { ok: true, username: session.user, csrfToken: session.csrf });
+}
+
+function handleLogout(req, res, session) {
+  sessions.delete(session.sid);
+  res.setHeader('Set-Cookie', 'du_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (COOKIE_SECURE ? '; Secure' : ''));
+  sendJson(res, 200, { ok: true });
+}
+
 /* ---------------- 路由 ---------------- */
 
 function handleRequest(req, res) {
@@ -616,14 +777,37 @@ function handleRequest(req, res) {
 
   var pathname = url.pathname;
 
-  if (pathname === '/api/workspace') { handleWorkspace(req, res); return; }
-  if (pathname === '/api/proxy') { handleProxy(req, res); return; }
-  if (pathname === '/api/auth') { handleAuth(req, res); return; }
+  /* 健康检查与登录接口不需要会话 */
   if (pathname === '/api/health') {
     sendJson(res, 200, { ok: true, version: VERSION, time: Date.now() });
     return;
   }
+  if (pathname === '/api/login') { handleLogin(req, res); return; }
+
   if (pathname.indexOf('/api/') === 0) {
+    var session = readSession(req);
+    if (!session) {
+      sendJson(res, 401, { error: '请先登录' });
+      return;
+    }
+
+    if (pathname !== '/api/me' && req.method !== 'GET' && req.method !== 'HEAD') {
+      if (!checkCsrf(req, res, session)) return;
+    }
+
+    if (pathname === '/api/me') { handleMe(req, res, session); return; }
+    if (pathname === '/api/logout') { handleLogout(req, res, session); return; }
+    if (pathname === '/api/workspace') { handleWorkspace(req, res, session); return; }
+    if (pathname === '/api/proxy') {
+      if (!proxyRateOk(session.user)) {
+        sendJson(res, 429, { error: '请求过于频繁，请每分钟不超过 30 次' });
+        return;
+      }
+      handleProxy(req, res);
+      return;
+    }
+    if (pathname === '/api/auth') { handleAuth(req, res); return; }
+
     sendJson(res, 404, { error: '接口不存在' });
     return;
   }
@@ -649,7 +833,8 @@ server.on('error', function (err) {
 
 server.listen(PORT, HOST, function () {
   console.log('开发工具箱已启动： http://' + HOST + ':' + PORT + '/');
-  console.log('工作区数据文件： ' + path.relative(ROOT, WORKSPACE_FILE));
+  console.log('已登记用户 ' + userStore.listUsers().length + ' 个；请通过登录页访问，接口均需会话。');
+  console.log('工作区目录： data/users/<用户名哈希>/；脚本执行：' + (ENABLE_SCRIPTS ? '开启' : '关闭'));
   console.log('按 Ctrl+C 停止服务。');
 });
 

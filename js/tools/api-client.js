@@ -295,7 +295,7 @@
     importInput.hidden = true;
 
     var proxyBox = ui.checkbox('经本地代理发送', { checked: true });
-    proxyBox.label.title = '勾选后请求经 /api/proxy 转发，可绕过浏览器 CORS；需要 npm start 启动服务';
+    proxyBox.label.title = '勾选后请求经 /api/proxy 转发，可绕过浏览器 CORS；需要登录并启动服务';
 
     var envSelect = ui.el('select', 't-select');
     envSelect.setAttribute('aria-label', '环境');
@@ -1445,12 +1445,14 @@
 
         promise = fetch('/api/proxy', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          headers: apiHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload),
           signal: abortController.signal
         }).then(function (response) {
           return response.json().then(function (data) {
             if (!response.ok || data.error) {
+              authExpired(response);
               var failure = new Error(data.error || ('代理返回 ' + response.status));
               failure.scripts = data.scripts || null;
               throw failure;
@@ -1561,6 +1563,17 @@
       dirty = false;
     }
 
+    function apiHeaders(extra) {
+      var headers = Object.assign({}, extra || {});
+      var token = window.Auth && window.Auth.csrfToken;
+      if (token) headers['X-CSRF-Token'] = token;
+      return headers;
+    }
+
+    function authExpired(response) {
+      if (response && response.status === 401 && window.Auth) window.Auth.expire();
+    }
+
     function handleApiFailure(err) {
       serverAvailable = false;
       applyWorkspace({ requests: [blankRequest('新请求')], folders: [], environments: {}, globals: {}, history: [] });
@@ -1569,8 +1582,11 @@
 
     function loadWorkspace() {
       updateStatus('正在读取工作区…');
-      fetch('/api/workspace', { cache: 'no-store' }).then(function (response) {
-        if (!response.ok) throw new Error('HTTP ' + response.status);
+      fetch('/api/workspace', { credentials: 'same-origin', cache: 'no-store' }).then(function (response) {
+        if (!response.ok) {
+          authExpired(response);
+          throw new Error('HTTP ' + response.status);
+        }
         return response.json();
       }).then(function (data) {
         serverAvailable = true;
@@ -1592,18 +1608,22 @@
       updateStatus('正在保存…');
       fetch('/api/workspace', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers: apiHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(workspace)
       }).then(function (response) {
         return response.json().then(function (data) {
-          if (!response.ok) throw new Error(data && data.error ? data.error : ('HTTP ' + response.status));
+          if (!response.ok) {
+            authExpired(response);
+            throw new Error(data && data.error ? data.error : ('HTTP ' + response.status));
+          }
           return data;
         });
       }).then(function () {
         serverAvailable = true;
         dirty = false;
         updateStatus('已保存 · ' + timeLabel(Date.now()));
-        if (!silent) ui.toast('已保存到 data/api-client-workspace.json');
+        if (!silent) ui.toast('已保存到你的工作区');
       }).catch(function (err) {
         serverAvailable = false;
         updateStatus('保存失败：' + (err.message || err), 'error');

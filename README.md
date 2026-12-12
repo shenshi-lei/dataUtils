@@ -148,10 +148,14 @@ npm start
 
 然后访问 <http://127.0.0.1:8080/>。换端口用 `PORT=8081 npm start`。
 
-服务只监听 `127.0.0.1`，提供三件事：托管静态前端、`/api/workspace` 读写工作区文件、`/api/proxy` 转发接口请求。
+服务只监听 `127.0.0.1`，提供：托管静态前端、会话登录与 CSRF 校验、`/api/workspace` 按用户读写工作区、`/api/proxy` 转发接口请求、`/api/auth` 本地计算认证头。
 
-> 已有工具本身仍全部在浏览器里执行，不依赖服务端。`npm start` 是统一入口，同时也让「接口调试」能保存到磁盘、能绕过浏览器 CORS。
+> 已有工具本身仍全部在浏览器里执行，不依赖服务端。`npm start` 是统一入口，同时也让「接口调试」能保存到磁盘、能绕过浏览器 CORS。本地直开（无后端）时自动进入离线模式，不显示登录页。
 > AES 与 SHA/HMAC 依赖浏览器 WebCrypto（`crypto.subtle`）；`http://127.0.0.1` 属于安全上下文，加密类工具可正常使用。
+
+**放到公网服务器**：见 [DEPLOY.md](DEPLOY.md)。服务端提供应用内登录（scrypt 密码 + 会话 cookie + CSRF），工作区按用户隔离在 `data/users/<用户名哈希>/`，脚本执行默认关闭，代理按用户限流。账号用 `npm run users -- add <用户名>` 创建。Node 只监听回环地址，由 Nginx/Caddy 负责 HTTPS 与转发。
+
+**Docker 部署**：见 [DOCKER.md](DOCKER.md)。`Dockerfile` + `docker-compose.yml` + GitHub Actions 会把镜像推到 `ghcr.io`，服务器 `docker compose pull` 即可升级；数据放在命名卷里。
 
 ## 快捷键
 
@@ -418,7 +422,7 @@ pm.environment.set("token", pm.response.json().data.token);   // 供后续请求
 **保存**
 
 - 工作区包含请求集合、环境变量、全局变量、当前选中请求与最近 50 条历史
-- `保存` 写入 `data/api-client-workspace.json`（服务端「临时文件 + rename」原子写入）
+- `保存` 写入当前用户的 `data/users/<用户名哈希>/api-client-workspace.json`（服务端「临时文件 + rename」原子写入；本地单用户模式下仍是 `data/api-client-workspace.json`）
 - `重新载入` 丢弃未保存改动重新读取；`导出 / 导入` 走普通 JSON 文件，可离线备份
 - 该数据文件已加入 `.gitignore`，避免把 token / 密码提交进仓库
 
@@ -662,10 +666,10 @@ dataUtils/
 - 除「接口调试」外，所有计算都在浏览器本地完成，工具不会发起网络请求
 - 加密密钥、IV、明文、JWT 原文、SQL 与 JSON 内容都不会写入 `localStorage`；只有主题、分栏比例、JSON 草稿、工具选项与**便签内容**会保存
 - 便签内容存在本机浏览器的 `localStorage` 里，明文可读；不要在便签里长期存放密码或密钥，公用电脑上用完请删除
-- 「接口调试」按你的要求把请求集合、环境变量、历史写入 `data/api-client-workspace.json`，**明文保存**，且已加入 `.gitignore`。分享或提交前请确认其中没有真实 token / 密码
+- 「接口调试」按你的要求把请求集合、环境变量、历史写入当前用户的工作区文件（`data/users/<用户名哈希>/api-client-workspace.json`），**明文保存**，且已加入 `.gitignore`。分享或提交前请确认其中没有真实 token / 密码
 - 接口调试只在 `npm start` 后可用保存与代理；未启动服务时状态栏会明确提示，仍可通过「导出 / 导入」管理数据
 - **脚本沙箱只防误操作，不是安全边界**：`Pre-request` / `Tests` 脚本在你本机的 Node 进程里运行，只应执行你自己写的或可信来源的脚本，不要直接粘贴来历不明的 collection 脚本
-- **API Key / JWT 密钥 / AWS 凭据** 会随请求一起写入 `data/api-client-workspace.json`（明文），该文件已 gitignore
+- **API Key / JWT 密钥 / AWS 凭据** 会随请求一起写入当前用户的工作区文件（明文），该文件已 gitignore
 - MD5 / SHA-1 仅用于校验，不适合密码或签名
 - CBC 不提供完整性校验，需要防篡改时请选 GCM
 - JWT 工具的「解码」模式不验签，不要用它判断 token 是否可信；需要校验时切到「验签」并填入密钥或公钥
