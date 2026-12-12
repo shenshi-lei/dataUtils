@@ -14,14 +14,15 @@
     var state = {
       mode: 'base64-encode',
       urlSafe: false,
-      form: false
+      form: false,
+      marked: false
     };
 
     var root = ui.el('section', 't-page');
     root.appendChild(ui.head({
       icon: 'i-code',
       title: 'Base64 / URL 编解码',
-      desc: 'UTF-8 安全的 Base64 与 URL 百分号编码，支持 URL-safe 变体与表单编码。',
+      desc: 'UTF-8 安全的 Base64 与 URL 百分号编码，支持 URL-safe、表单编码与 [[原样]] 分段标记。',
       search: true
     }));
 
@@ -32,8 +33,10 @@
 
     var urlSafeBox = ui.checkbox('URL-safe（-_ 且去填充）', { checked: false });
     var formBox = ui.checkbox('表单编码（空格转 +）', { checked: false });
+    var markedBox = ui.checkbox('分段标记 [[原样]] 不处理', { checked: false });
     options.appendChild(urlSafeBox.label);
     options.appendChild(formBox.label);
+    options.appendChild(markedBox.label);
     toolbar.appendChild(options);
 
     var modeSeg = ui.segmented([
@@ -116,7 +119,7 @@
     inputBody.appendChild(inputArea);
     var inputMeta = ui.el('div', 't-stats');
     inputBody.appendChild(inputMeta);
-    inputBody.appendChild(ui.note('纯本地转换。Base64 支持标准/URL-safe；URL 编码支持表单模式（空格转 +）。', null, 'i-lock'));
+    inputBody.appendChild(ui.note('纯本地转换。勾选「分段标记」后，[[ ... ]] 内的内容原样保留、其余部分照常编码；标记会保留在结果里，反向解码时同样生效。', null, 'i-lock'));
     inputCol.appendChild(inputBody);
 
     /* 输出 */
@@ -196,6 +199,44 @@
       }
     }
 
+    /* 分段标记：[[ 原样内容 ]] 不参与编码，标记本身保留在结果中，反向解码时同样识别。 */
+    function splitSegments(text) {
+      var segments = [];
+      var re = /\[\[([\s\S]*?)\]\]/g;
+      var last = 0;
+      var match;
+      while ((match = re.exec(text)) !== null) {
+        if (match.index > last) segments.push({ raw: false, text: text.slice(last, match.index) });
+        segments.push({ raw: true, text: match[1] });
+        last = re.lastIndex;
+      }
+      if (last < text.length) segments.push({ raw: false, text: text.slice(last) });
+      return segments;
+    }
+
+    function stripMarkers(text) {
+      return text.replace(/\[\[|\]\]/g, '');
+    }
+
+    function mapSegments(text, fn) {
+      if (!state.marked) return fn(text);
+      return splitSegments(text).map(function (seg) {
+        return seg.raw ? '[[' + seg.text + ']]' : fn(seg.text);
+      }).join('');
+    }
+
+    function decodeSegments(text, fn) {
+      if (!state.marked) return fn(text);
+      var notes = [];
+      var result = splitSegments(text).map(function (seg) {
+        if (seg.raw) return seg.text;
+        var decoded = fn(seg.text);
+        if (decoded.note) notes.push(decoded.note);
+        return decoded.text;
+      }).join('');
+      return { text: result, note: notes.join('；') };
+    }
+
     function convert() {
       var source = inputArea.value;
       var result = '';
@@ -214,19 +255,21 @@
 
       try {
         if (state.mode === 'base64-encode') {
-          result = base64Encode(source);
-          bytes = B.utf8Encode(source).length;
+          result = mapSegments(source, base64Encode);
+          bytes = B.utf8Encode(state.marked ? stripMarkers(source) : source).length;
         } else if (state.mode === 'base64-decode') {
-          var decoded = base64Decode(source.trim());
+          var decoded = decodeSegments(source.trim(), base64Decode);
           result = decoded.text;
-          bytes = decoded.bytes.length;
+          bytes = B.utf8Encode(stripMarkers(result)).length;
           note = decoded.note || '';
         } else if (state.mode === 'url-encode') {
-          result = urlEncode(source);
-          bytes = B.utf8Encode(source).length;
+          result = mapSegments(source, urlEncode);
+          bytes = B.utf8Encode(state.marked ? stripMarkers(source) : source).length;
         } else {
-          result = urlDecode(source);
-          bytes = B.utf8Encode(result).length;
+          result = state.marked
+            ? splitSegments(source).map(function (seg) { return seg.raw ? seg.text : urlDecode(seg.text); }).join('')
+            : urlDecode(source);
+          bytes = B.utf8Encode(stripMarkers(result)).length;
         }
 
         outputArea.value = result;
@@ -265,12 +308,14 @@
 
       state.urlSafe = urlSafeBox.input.checked;
       state.form = formBox.input.checked;
+      state.marked = markedBox.input.checked;
 
       convert();
     }
 
     urlSafeBox.input.addEventListener('change', syncControls);
     formBox.input.addEventListener('change', syncControls);
+    markedBox.input.addEventListener('change', syncControls);
 
     inputArea.addEventListener('input', ui.debounce(convert, 120));
 
@@ -313,7 +358,7 @@
     title: 'Base64 / URL',
     desc: 'UTF-8 安全的 Base64、URL-safe 与 URL 百分号编码',
     icon: 'i-code',
-    keywords: ['base64', 'url', 'encode', 'decode', 'urlsafe'],
+    keywords: ['base64', 'url', 'encode', 'decode', 'urlsafe', '标记', '原样'],
     shortcuts: [
       { keys: ['Ctrl', 'Enter'], label: '立即转换' },
       { keys: ['Ctrl', 'F'], label: '查找替换' }

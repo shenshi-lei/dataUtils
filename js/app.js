@@ -100,6 +100,10 @@
     sortKeys: $('sortKeys'),
     autoFormat: $('autoFormat'),
     themeToggle: $('themeToggle'),
+    paletteSwitcher: $('paletteSwitcher'),
+    paletteTrigger: $('paletteTrigger'),
+    paletteMenu: $('paletteMenu'),
+    paletteName: $('paletteName'),
     outputBody: $('outputBody'),
     outputScroll: $('outputScroll'),
     output: $('output'),
@@ -3474,6 +3478,54 @@
     updateThemeLabel(theme);
   }
 
+  var PALETTES = {
+    'default': '亮蓝洋红',
+    'bluegray': '靛蓝紫',
+    'teal': '亮青绿',
+    'warm': '橙粉'
+  };
+
+  function closePaletteMenu() {
+    if (!els.paletteMenu) return;
+    els.paletteMenu.hidden = true;
+    if (els.paletteSwitcher) els.paletteSwitcher.classList.remove('is-open');
+    if (els.paletteTrigger) els.paletteTrigger.setAttribute('aria-expanded', 'false');
+  }
+
+  function togglePaletteMenu() {
+    if (!els.paletteMenu) return;
+    var open = els.paletteMenu.hidden;
+    els.paletteMenu.hidden = !open;
+    if (els.paletteSwitcher) els.paletteSwitcher.classList.toggle('is-open', open);
+    if (els.paletteTrigger) els.paletteTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function syncPaletteUI(palette) {
+    if (els.paletteName) els.paletteName.textContent = PALETTES[palette];
+    if (els.paletteMenu) {
+      [].forEach.call(els.paletteMenu.querySelectorAll('.palette-option'), function (btn) {
+        btn.classList.toggle('is-active', btn.getAttribute('data-palette') === palette);
+      });
+    }
+  }
+
+  function initPalette() {
+    if (!els.paletteSwitcher) return;
+    var palette = document.documentElement.getAttribute('data-palette');
+    if (!PALETTES[palette]) palette = 'default';
+    document.documentElement.setAttribute('data-palette', palette);
+    syncPaletteUI(palette);
+  }
+
+  function changePalette(palette, announce) {
+    if (!PALETTES[palette]) palette = 'default';
+    document.documentElement.setAttribute('data-palette', palette);
+    syncPaletteUI(palette);
+    closePaletteMenu();
+    storageSet('palette', palette);
+    if (announce) showToast('配色已切换：' + PALETTES[palette]);
+  }
+
   /* ---------------- 分隔条 ---------------- */
 
   function applySplit(ratio) {
@@ -3730,6 +3782,27 @@
     });
 
     els.themeToggle.addEventListener('click', toggleTheme);
+    if (els.paletteTrigger) {
+      els.paletteTrigger.addEventListener('click', function (event) {
+        event.stopPropagation();
+        togglePaletteMenu();
+      });
+    }
+    if (els.paletteMenu) {
+      [].forEach.call(els.paletteMenu.querySelectorAll('.palette-option'), function (btn) {
+        btn.addEventListener('click', function () {
+          changePalette(btn.getAttribute('data-palette'), true);
+        });
+      });
+    }
+    document.addEventListener('pointerdown', function (event) {
+      if (els.paletteMenu && !els.paletteMenu.hidden && !els.paletteSwitcher.contains(event.target)) {
+        closePaletteMenu();
+      }
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closePaletteMenu();
+    });
 
     els.indentSelect.addEventListener('change', function () {
       storageSet('indent', els.indentSelect.value);
@@ -3929,6 +4002,7 @@
 
   function init() {
     initTheme();
+    initPalette();
     setupPreferences();
     bindEvents();
 

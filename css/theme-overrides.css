@@ -1,0 +1,399 @@
+/* =========================================================
+   多套配色方案
+   最后加载：覆盖 style.css / premium.css 的主色变量。
+   明暗主题仍由 data-theme 控制，这里只切换色相。
+   ========================================================= */
+
+/* 沉稳蓝灰：专业工具感，去掉霓虹感 */
+html[data-palette="bluegray"] {
+  --accent: #4f46e5;
+  --accent-strong: #8b5cf6;
+  --accent-ink: #4338ca;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 32%, transparent);
+  --neon: #6366f1;
+  --neon2: #a855f7;
+  --glow-a: rgba(37, 99, 235, 0.13);
+  --glow-b: rgba(100, 116, 139, 0.12);
+  --glow-c: rgba(71, 85, 105, 0.07);
+  --border-strong: rgba(37, 99, 235, 0.32);
+  --tok-key: #6d28d9;
+  --tok-string: #0f766e;
+  --tok-number: #b45309;
+  --tok-boolean: #1d4ed8;
+  --tok-null: #be123c;
+}
+html[data-palette="bluegray"][data-theme="dark"] {
+  --accent: #818cf8;
+  --accent-strong: #a78bfa;
+  --accent-ink: #a5b4fc;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
+  --neon: #818cf8;
+  --neon2: #c084fc;
+  --glow-a: rgba(59, 130, 246, 0.16);
+  --glow-b: rgba(148, 163, 184, 0.12);
+  --glow-c: rgba(71, 85, 105, 0.08);
+  --border-strong: rgba(96, 165, 250, 0.34);
+  --tok-key: #c4b5fd;
+  --tok-string: #5eead4;
+  --tok-number: #fbbf24;
+  --tok-boolean: #93c5fd;
+  --tok-null: #fda4af;
+}
+
+/* 墨绿青绿：清爽、低刺激 */
+html[data-palette="teal"] {
+  --accent: #06b6d4;
+  --accent-strong: #14b8a6;
+  --accent-ink: #0e7490;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 32%, transparent);
+  --neon: #06b6d4;
+  --neon2: #14b8a6;
+  --glow-a: rgba(20, 184, 166, 0.14);
+  --glow-b: rgba(13, 148, 136, 0.12);
+  --glow-c: rgba(16, 185, 129, 0.08);
+  --border-strong: rgba(13, 148, 136, 0.32);
+  --tok-key: #7c3aed;
+  --tok-string: #0f766e;
+  --tok-number: #b45309;
+  --tok-boolean: #1d4ed8;
+  --tok-null: #be123c;
+}
+html[data-palette="teal"][data-theme="dark"] {
+  --accent: #22d3ee;
+  --accent-strong: #2dd4bf;
+  --accent-ink: #67e8f9;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
+  --neon: #22d3ee;
+  --neon2: #2dd4bf;
+  --glow-a: rgba(45, 212, 191, 0.16);
+  --glow-b: rgba(16, 185, 129, 0.14);
+  --glow-c: rgba(20, 184, 166, 0.08);
+  --border-strong: rgba(45, 212, 191, 0.36);
+  --tok-key: #c4b5fd;
+  --tok-string: #5eead4;
+  --tok-number: #fbbf24;
+  --tok-boolean: #93c5fd;
+  --tok-null: #fda4af;
+}
+
+/* 暖橙琥珀：温和、暖色调 */
+html[data-palette="warm"] {
+  --accent: #f97316;
+  --accent-strong: #ec4899;
+  --accent-ink: #ea580c;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 32%, transparent);
+  --neon: #f97316;
+  --neon2: #ec4899;
+  --glow-a: rgba(245, 158, 11, 0.15);
+  --glow-b: rgba(234, 88, 12, 0.12);
+  --glow-c: rgba(217, 119, 6, 0.08);
+  --border-strong: rgba(234, 88, 12, 0.32);
+  --tok-key: #7c3aed;
+  --tok-string: #0f766e;
+  --tok-number: #b45309;
+  --tok-boolean: #1d4ed8;
+  --tok-null: #be123c;
+}
+html[data-palette="warm"][data-theme="dark"] {
+  --accent: #fb923c;
+  --accent-strong: #f472b6;
+  --accent-ink: #fdba74;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
+  --neon: #fb923c;
+  --neon2: #f472b6;
+  --glow-a: rgba(251, 146, 60, 0.16);
+  --glow-b: rgba(245, 158, 11, 0.14);
+  --glow-c: rgba(234, 88, 12, 0.08);
+  --border-strong: rgba(251, 146, 60, 0.38);
+  --tok-key: #c4b5fd;
+  --tok-string: #5eead4;
+  --tok-number: #fbbf24;
+  --tok-boolean: #93c5fd;
+  --tok-null: #fda4af;
+}
+
+/* 品牌标记跟随配色 */
+.brand-mark {
+  background: linear-gradient(145deg, var(--neon) 0%,
+    color-mix(in srgb, var(--neon) 72%, white) 20%,
+    var(--neon2) 58%, var(--accent-strong) 100%) !important;
+}
+
+/* =========================================================
+   深色主题精修：去掉霓虹光晕、收敛阴影、提高文字与控件对比度。
+   放在最后，覆盖 premium.css 里带 !important 的发光效果。
+   ========================================================= */
+html[data-theme="dark"] {
+  --bg: #0f172a;
+  --bg-deep: #0b1220;
+  --glow-a: rgba(148, 163, 184, 0.05);
+  --glow-b: rgba(148, 163, 184, 0.04);
+  --glow-c: rgba(148, 163, 184, 0.03);
+  --grid-line: rgba(148, 163, 184, 0.035);
+  --panel: #172033;
+  --panel-solid: #172033;
+  --panel-soft: #1b2639;
+  --panel-raised: #233146;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --text: #e9eef7;
+  --text-soft: #c7d3e3;
+  --muted: #9aabc0;
+  --faint: #6d8098;
+  --code-bg: #101a2b;
+  --gutter-bg: #152034;
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 28px -18px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 20px 50px -24px rgba(0, 0, 0, 0.75);
+}
+
+html[data-theme="dark"] body {
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%) !important;
+}
+html[data-theme="dark"] .app::before { opacity: 0.35 !important; }
+
+html[data-theme="dark"] .brand-mark,
+html[data-theme="dark"] .btn-primary,
+html[data-theme="dark"] .tab.is-active,
+html[data-theme="dark"] .seg-btn.is-active,
+html[data-theme="dark"] .cmdref-cat.is-active {
+  box-shadow: 0 4px 14px -8px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="dark"] .btn-primary {
+  background: var(--accent-strong) !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] .btn-primary:hover { box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.75) !important; }
+html[data-theme="dark"] .btn-ghost:not(:disabled) {
+  background: var(--panel-raised) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .nav-item.is-active::before {
+  background: var(--accent) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .nav-item.is-active .icon { filter: none !important; }
+html[data-theme="dark"] .topbar::before,
+html[data-theme="dark"] .panel:hover::before { opacity: 0.5 !important; }
+
+/* ---------- 配色切换控件：彩色圆点 + 弹出面板 ---------- */
+.palette-switcher { position: relative; }
+.palette-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--panel-soft);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.palette-trigger:hover { border-color: var(--border-strong); color: var(--text); }
+.palette-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.palette-dots { display: inline-flex; align-items: center; }
+.palette-dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.palette-dots i:first-child { background: var(--accent); }
+.palette-dots i:last-child { background: var(--neon2); margin-left: -4px; border: 1.5px solid var(--panel-solid); }
+.palette-name { white-space: nowrap; }
+.palette-caret { width: 12px; height: 12px; opacity: 0.55; transition: transform 0.16s ease; }
+.palette-switcher.is-open .palette-caret { transform: rotate(180deg); }
+
+.palette-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: 196px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-pop);
+  z-index: 60;
+}
+.palette-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+.palette-option:hover, .palette-option:focus-visible { background: var(--panel-soft); outline: none; }
+.palette-swatch {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--swatch-a), var(--swatch-b));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.palette-option-text { display: flex; flex-direction: column; gap: 1px; flex: 1; }
+.palette-option-text strong { font-size: 12px; font-weight: 600; }
+.palette-option-text small { font-size: 10px; color: var(--muted); }
+.palette-check { width: 14px; height: 14px; color: var(--accent); opacity: 0; flex: none; }
+.palette-option.is-active .palette-check { opacity: 1; }
+
+/* =========================================================
+   macOS 风格基底：覆盖 premium.css 的戏剧化背景与发光效果。
+   柔和中性灰 / 深灰渐变、实色面板、克制圆角与阴影。
+   ========================================================= */
+:root {
+  --bg: #edf2fa;
+  --bg-deep: #f6f8fc;
+  --glow-a: rgba(59, 130, 246, 0.16);
+  --glow-b: rgba(236, 72, 153, 0.1);
+  --glow-c: rgba(120, 130, 150, 0.06);
+  --grid-line: rgba(60, 70, 90, 0.1);
+  --panel: #ffffff;
+  --panel-solid: #ffffff;
+  --panel-soft: #f5f5f7;
+  --panel-raised: #ffffff;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --text: #1d1d1f;
+  --text-soft: #424245;
+  --muted: #6e6e73;
+  --faint: #8e8e93;
+  --code-bg: #f5f5f7;
+  --gutter-bg: #ebebf0;
+  --accent: #3b82f6;
+  --accent-strong: #ec4899;
+  --accent-ink: #2563eb;
+  --accent-soft: rgba(59, 130, 246, 0.1);
+  --accent-line: rgba(59, 130, 246, 0.3);
+  --neon: #3b82f6;
+  --neon2: #ec4899;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -16px rgba(0, 0, 0, 0.12);
+  --shadow-pop: 0 16px 48px -16px rgba(0, 0, 0, 0.24);
+}
+
+html[data-theme="dark"] {
+  --bg: #151d2c;
+  --bg-deep: #0f1622;
+  --glow-a: rgba(96, 165, 250, 0.18);
+  --glow-b: rgba(244, 114, 182, 0.13);
+  --glow-c: rgba(120, 130, 150, 0.08);
+  --grid-line: rgba(255, 255, 255, 0.075);
+  --panel: #2c2c2e;
+  --panel-solid: #2c2c2e;
+  --panel-soft: #3a3a3c;
+  --panel-raised: #3a3a3c;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text: #f5f5f7;
+  --text-soft: #d1d1d6;
+  --muted: #98989d;
+  --faint: #6e6e73;
+  --code-bg: #1c1c1e;
+  --gutter-bg: #242426;
+  --accent: #60a5fa;
+  --accent-strong: #f472b6;
+  --accent-ink: #93c5fd;
+  --accent-soft: rgba(96, 165, 250, 0.16);
+  --accent-line: rgba(96, 165, 250, 0.4);
+  --neon: #60a5fa;
+  --neon2: #f472b6;
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px -16px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 16px 48px -16px rgba(0, 0, 0, 0.75);
+}
+
+body,
+html[data-theme="dark"] body {
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%) !important;
+}
+/* 网格与光晕保留，但压低透明度，只做氛围不抢内容 */
+body::before, html[data-theme="dark"] body::before {
+  display: block !important;
+  opacity: 0.85 !important;
+}
+body::after, html[data-theme="dark"] body::after {
+  display: block !important;
+  opacity: 0.9 !important;
+}
+.app::before { display: none !important; }
+
+.topbar::before, .panel::before, .panel:hover::before { display: none !important; }
+.topbar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+.brand-mark {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--neon2) 100%) !important;
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.3) !important;
+}
+.btn-primary,
+html[data-theme="dark"] .btn-primary {
+  background: var(--accent) !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-ghost:not(:disabled),
+html[data-theme="dark"] .btn-ghost:not(:disabled) {
+  background: var(--panel-raised) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+.tab.is-active, .seg-btn.is-active,
+html[data-theme="dark"] .tab.is-active,
+html[data-theme="dark"] .seg-btn.is-active {
+  background: var(--panel-raised) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  color: var(--accent-ink) !important;
+}
+.nav-item.is-active::before,
+html[data-theme="dark"] .nav-item.is-active::before {
+  background: var(--accent) !important;
+  box-shadow: none !important;
+}
+.nav-item.is-active .icon,
+html[data-theme="dark"] .nav-item.is-active .icon { filter: none !important; }
+::selection { background: color-mix(in srgb, var(--accent) 22%, transparent) !important; }
+
+/* ---------- 布局铺满：不再出现侧边栏旁边/上方的大片空白 ---------- */
+.app { max-width: none !important; width: 100% !important; }
+.app-body { width: 100% !important; }
+
+@media (min-width: 700px) {
+  .app-body { flex-direction: row !important; }
+  .sidebar { width: 196px !important; flex: none !important; }
+  .content { flex: 1 !important; min-width: 0; }
+}
+
+@media (max-width: 699px) {
+  .app-body { flex-direction: column !important; }
+  .sidebar { width: 100% !important; }
+  .content { width: 100% !important; }
+}
+
+/* ---------- 纵向铺满：单列工具页的卡片和输入框撑满可用高度 ---------- */
+.t-page > .t-col,
+.t-page > .t-cols,
+.t-page > .panel {
+  flex: 1 1 auto !important;
+  min-height: 0;
+}
+.t-col-body > textarea,
+.t-col-body > .t-textarea {
+  flex: 1 1 auto !important;
+  min-height: 120px;
+}
+.t-col-body > .t-note,
+.t-col-body > .t-stats { flex: none; }

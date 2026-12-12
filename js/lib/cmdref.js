@@ -517,8 +517,10 @@
       var hash = trimmed.indexOf('#');
       var cmdPart = (hash >= 0 ? trimmed.slice(0, hash) : trimmed).replace(/\s+$/, '');
       if (!cmdPart || cmdPart.length < 2) return null;
-      // Skip descriptive/prose lines (CJK-heavy, or no command-like token)
-      if (/[\u3400-\u9FFF\uF900-\uFAFF]/.test(cmdPart)) return null;
+      // 首个 token 必须是含 ASCII 字母的命令词；中文只作为参数占位符出现在后面时仍视为命令
+      // 这样「docker compose up -d 服务名」「usage: [选项]」可复制，而中文说明行不会误判
+      var firstToken = cmdPart.split(/\s+/)[0];
+      if (!/[A-Za-z]/.test(firstToken)) return null;
       if (!/^[A-Za-z0-9_./~$"'\-\\(]/.test(cmdPart)) return null;
       return cmdPart;
     }
@@ -584,75 +586,50 @@
       function renderPre(useLang) {
         pre.setAttribute('data-lang', useLang || 'text');
         pre.innerHTML = '';
+
+        // 复制入口直接放在命令文字上：点击命令行本身即可复制，不再依赖最右侧的按钮
+        function addLine(html, rawLine) {
+          var lineWrap = document.createElement('div');
+          lineWrap.className = 'cmdref-line';
+          var lineContent = document.createElement('span');
+          lineContent.className = 'cmdref-line-text';
+          if (html == null) lineContent.textContent = rawLine === '' ? ' ' : rawLine;
+          else lineContent.innerHTML = html === '' ? ' ' : html;
+
+          var rawCmd = extractCmdFromLine(rawLine || '');
+          if (rawCmd) {
+            (function (cmdText) {
+              lineContent.classList.add('is-copyable');
+              lineContent.setAttribute('role', 'button');
+              lineContent.tabIndex = 0;
+              lineContent.title = '点击复制此命令';
+              function doCopy(e) {
+                if (e) { e.preventDefault(); e.stopPropagation(); }
+                ui.copyText(cmdText).then(function (ok) {
+                  ui.toast(ok ? '已复制命令' : '复制失败');
+                  if (ok) {
+                    lineContent.classList.add('is-copied');
+                    setTimeout(function () { lineContent.classList.remove('is-copied'); }, 1100);
+                  }
+                });
+              }
+              lineContent.addEventListener('click', doCopy);
+              lineContent.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doCopy(e); }
+              });
+            })(rawCmd);
+          }
+          lineWrap.appendChild(lineContent);
+          pre.appendChild(lineWrap);
+        }
+
         if (root.Syntax && root.Syntax.highlight && useLang && useLang !== 'text') {
           var highlighted = root.Syntax.highlight(useLang, text);
           var hLines = highlighted.split(/\r?\n/);
-          for (var i = 0; i < hLines.length; i++) {
-            var lineWrap = document.createElement('div');
-            lineWrap.className = 'cmdref-line';
-            var lineContent = document.createElement('span');
-            lineContent.className = 'cmdref-line-text';
-            lineContent.innerHTML = hLines[i] === '' ? ' ' : hLines[i];
-            lineWrap.appendChild(lineContent);
-            var rawCmd = extractCmdFromLine(lines[i] || '');
-            if (rawCmd) {
-              (function (cmdText) {
-                var lbtn = document.createElement('button');
-                lbtn.type = 'button';
-                lbtn.className = 'cmdref-line-copy';
-                lbtn.title = '复制此命令';
-                lbtn.textContent = '复制';
-                lbtn.addEventListener('click', function (ev) {
-                  ev.preventDefault();
-                  ev.stopPropagation();
-                  ui.copyText(cmdText).then(function (ok) {
-                    ui.toast(ok ? '已复制命令' : '复制失败');
-                    if (ok) {
-                      lbtn.classList.add('is-copied');
-                      lbtn.textContent = '已复制';
-                      setTimeout(function () { lbtn.classList.remove('is-copied'); lbtn.textContent = '复制'; }, 1100);
-                    }
-                  });
-                });
-                lineWrap.appendChild(lbtn);
-              })(rawCmd);
-            }
-            pre.appendChild(lineWrap);
-          }
+          for (var i = 0; i < hLines.length; i++) addLine(hLines[i], lines[i] || '');
           pre.classList.add('is-highlighted');
         } else {
-          for (var j = 0; j < lines.length; j++) {
-            var lw = document.createElement('div');
-            lw.className = 'cmdref-line';
-            var lc = document.createElement('span');
-            lc.className = 'cmdref-line-text';
-            lc.textContent = lines[j];
-            lw.appendChild(lc);
-            var rc = extractCmdFromLine(lines[j] || '');
-            if (rc) {
-              (function (cmdText) {
-                var lb = document.createElement('button');
-                lb.type = 'button';
-                lb.className = 'cmdref-line-copy';
-                lb.title = '复制此命令';
-                lb.textContent = '复制';
-                lb.addEventListener('click', function (ev) {
-                  ev.preventDefault();
-                  ev.stopPropagation();
-                  ui.copyText(cmdText).then(function (ok) {
-                    ui.toast(ok ? '已复制命令' : '复制失败');
-                    if (ok) {
-                      lb.classList.add('is-copied');
-                      lb.textContent = '已复制';
-                      setTimeout(function () { lb.classList.remove('is-copied'); lb.textContent = '复制'; }, 1100);
-                    }
-                  });
-                });
-                lw.appendChild(lb);
-              })(rc);
-            }
-            pre.appendChild(lw);
-          }
+          for (var j = 0; j < lines.length; j++) addLine(null, lines[j]);
           pre.classList.toggle('is-highlighted', !!(useLang && useLang !== 'text' && root.Syntax && root.Syntax.highlight));
         }
       }

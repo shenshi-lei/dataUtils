@@ -16,14 +16,18 @@
         var saved = localStorage.getItem('jsonfmt:theme');
         var theme = saved ? JSON.parse(saved) : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+        var savedPalette = localStorage.getItem('jsonfmt:palette');
+        var palette = savedPalette ? JSON.parse(savedPalette) : 'default';
+        document.documentElement.setAttribute('data-palette', palette || 'default');
       } catch (e) { /* 忽略存储异常 */ }
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=40">
-  <link rel="stylesheet" href="css/shell.css?v=42">
-  <link rel="stylesheet" href="css/enhance.css?v=56">
-  <link rel="stylesheet" href="css/premium.css?v=36">
-  <link rel="stylesheet" href="css/api-client.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=41">
+  <link rel="stylesheet" href="css/shell.css?v=43">
+  <link rel="stylesheet" href="css/enhance.css?v=57">
+  <link rel="stylesheet" href="css/premium.css?v=37">
+  <link rel="stylesheet" href="css/api-client.css?v=6">
+  <link rel="stylesheet" href="css/theme-overrides.css?v=2">
 </head>
 <body>
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -122,8 +126,36 @@
             </button>
           </div>
           <div class="sidebar-foot-meta">
-            <span>开发工具箱</span>
-            <span class="footer-version">v2.0</span>
+            <span>开发工具箱 · v2.2</span>
+            <div class="palette-switcher" id="paletteSwitcher">
+              <button class="palette-trigger" id="paletteTrigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="切换配色方案">
+                <span class="palette-dots" aria-hidden="true"><i></i><i></i></span>
+                <span class="palette-name" id="paletteName">亮蓝洋红</span>
+                <svg class="icon palette-caret"><use href="#i-expand"></use></svg>
+              </button>
+              <div class="palette-menu" id="paletteMenu" hidden role="menu">
+                <button type="button" class="palette-option is-active" data-palette="default" role="menuitem">
+                  <span class="palette-swatch" style="--swatch-a:#3b82f6;--swatch-b:#ec4899"></span>
+                  <span class="palette-option-text"><strong>亮蓝洋红</strong><small>亮蓝主色 + 洋红点缀</small></span>
+                  <svg class="icon palette-check"><use href="#i-check"></use></svg>
+                </button>
+                <button type="button" class="palette-option" data-palette="bluegray" role="menuitem">
+                  <span class="palette-swatch" style="--swatch-a:#4f46e5;--swatch-b:#a855f7"></span>
+                  <span class="palette-option-text"><strong>靛蓝紫</strong><small>沉稳但有活力</small></span>
+                  <svg class="icon palette-check"><use href="#i-check"></use></svg>
+                </button>
+                <button type="button" class="palette-option" data-palette="teal" role="menuitem">
+                  <span class="palette-swatch" style="--swatch-a:#06b6d4;--swatch-b:#14b8a6"></span>
+                  <span class="palette-option-text"><strong>亮青绿</strong><small>清爽科技感</small></span>
+                  <svg class="icon palette-check"><use href="#i-check"></use></svg>
+                </button>
+                <button type="button" class="palette-option" data-palette="warm" role="menuitem">
+                  <span class="palette-swatch" style="--swatch-a:#f97316;--swatch-b:#ec4899"></span>
+                  <span class="palette-option-text"><strong>橙粉</strong><small>温暖鲜亮</small></span>
+                  <svg class="icon palette-check"><use href="#i-check"></use></svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </aside>
